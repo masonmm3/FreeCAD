@@ -14,7 +14,7 @@ $python = Join-Path $BuildDirectory 'bin\python.exe'
 & $python (Join-Path $PSScriptRoot 'stage-sketcher-inference.py') --build $BuildDirectory --libpack $LibPack --stage $stage
 if ($LASTEXITCODE -ne 0) { throw 'Runtime staging failed.' }
 $size = [math]::Ceiling((Get-ChildItem -LiteralPath $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
-$output = Join-Path $OutputDirectory 'FreeCAD-Inference-1.1.4.2-Windows-x64-Setup.exe'
+$output = Join-Path $OutputDirectory 'FreeCAD-Inference-1.1.4.3-Windows-x64-Setup.exe'
 Push-Location (Join-Path $repoRoot 'package\WindowsInstaller')
 try {
     & $MakeNSIS /V2 "/DSTAGE=$stage" "/DUNINSTALL_MANIFEST=$OutputDirectory\payload.uninstall.nsh" "/DOUTPUT=$output" "/DSIZE_KB=$size" Inference.nsi

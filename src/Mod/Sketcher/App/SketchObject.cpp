@@ -25,7 +25,12 @@
 #include <algorithm>
 
 #include <BRepAdaptor_Curve.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
+#include <BRepGProp.hxx>
+#include <GProp_GProps.hxx>
+#include <Precision.hxx>
+#include <gp_Pln.hxx>
 #include <GCPnts_AbscissaPoint.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Shape.hxx>
@@ -531,6 +536,74 @@ const std::map<std::string,std::string> SketchObject::getInternalElementMap() co
     return internalElementMap;
 }
 
+// Tight-bound wire traversal can omit an enclosed cell at branched vertices,
+// for example a plate with four outward tabs and an inner closed outline. Split
+// a surrounding planar face to find those omitted cells. Retain all original
+// faces and their order/names; append only cells with no existing area coverage.
+static Part::TopoShape completeSketchRegions(const Part::TopoShape& edges,
+                                            const Part::TopoShape& current)
+{
+    if (edges.isNull() || !edges.hasSubShape(TopAbs_EDGE)) {
+        return current;
+    }
+    const auto box = edges.getBoundBox();
+    const double span = std::max(box.MaxX - box.MinX, box.MaxY - box.MinY);
+    if (!std::isfinite(span) || span < Precision::Confusion()) {
+        return current;
+    }
+    const double margin = std::max(span, 1.0);
+    const double x0 = box.MinX - margin;
+    const double x1 = box.MaxX + margin;
+    const double y0 = box.MinY - margin;
+    const double y1 = box.MaxY + margin;
+    const gp_Pln plane(gp_Pnt(0, 0, box.MinZ), gp_Dir(0, 0, 1));
+    Part::TopoShape frame(BRepBuilderAPI_MakeFace(plane, x0, x1, y0, y1).Face());
+    Part::TopoShape partition(current.Tag, edges.Hasher);
+    std::vector<std::vector<Part::TopoShape>> history;
+    partition.makeElementGeneralFuse({frame, edges}, history, -1.0, "SKF");
+    const double boundaryTolerance = std::max(Precision::Confusion(), span * 1e-10);
+    std::vector<Part::TopoShape> additions;
+    for (const auto& face : partition.getSubTopoShapes(TopAbs_FACE)) {
+        const auto bounds = face.getBoundBox();
+        // The unbounded outside cell carries the helper rectangle boundary.
+        // The actual sketch is strictly inside that rectangle by construction.
+        if (bounds.MinX <= x0 + boundaryTolerance || bounds.MaxX >= x1 - boundaryTolerance
+            || bounds.MinY <= y0 + boundaryTolerance || bounds.MaxY >= y1 - boundaryTolerance) {
+            continue;
+        }
+        GProp_GProps properties;
+        BRepGProp::SurfaceProperties(face.getShape(), properties);
+        const double area = std::abs(properties.Mass());
+        const double tolerance = std::max(1e-12, area * 1e-8);
+        if (area <= tolerance) {
+            continue;
+        }
+        double covered = 0.0;
+        if (current.hasSubShape(TopAbs_FACE)) {
+            Part::TopoShape overlap;
+            overlap.makeElementBoolean(Part::OpCodes::Common, {face, current});
+            if (!overlap.isNull()) {
+                GProp_GProps commonProperties;
+                BRepGProp::SurfaceProperties(overlap.getShape(), commonProperties);
+                covered = std::abs(commonProperties.Mass());
+            }
+        }
+        if (covered <= tolerance && face.isValid()) {
+            additions.push_back(face);
+        }
+    }
+    if (additions.empty()) {
+        return current;
+    }
+    std::vector<Part::TopoShape> faces;
+    if (!current.isNull()) {
+        faces.push_back(current);
+    }
+    faces.insert(faces.end(), additions.begin(), additions.end());
+    Part::TopoShape result(current.Tag, edges.Hasher);
+    return result.makeElementCompound(faces, "SKF");
+}
+
 Part::TopoShape SketchObject::buildInternals(const Part::TopoShape &edges) const {
     if (!MakeInternals.getValue())
         return Part::TopoShape();
@@ -567,6 +640,16 @@ Part::TopoShape SketchObject::buildInternals(const Part::TopoShape &edges) const
             catch (const Part::NullShapeException&) {
                 // An open-only sketch has no bounded regions, so a null face result is expected.
             }
+        }
+
+        try {
+            result = completeSketchRegions(edges, result);
+        } catch (const Base::AbortException&) {
+            throw;
+        } catch (const Base::Exception& e) {
+            FC_WARN("Could not complete sketch regions; retaining existing faces: " << e.what());
+        } catch (const Standard_Failure& e) {
+            FC_WARN("Could not complete sketch regions; retaining existing faces: " << e.GetMessageString());
         }
 
         // Append open wires (edges not part of any closed face)

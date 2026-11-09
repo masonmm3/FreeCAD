@@ -4,6 +4,7 @@
 #include <Gui/CommandT.h>
 #include <Gui/Selection/Selection.h>
 #include <Mod/PartDesign/App/FeatureRegionPad.h>
+#include <Mod/Sketcher/App/SketchObject.h>
 #include "ViewProviderRegionPad.h"
 
 using namespace PartDesignGui;
@@ -14,6 +15,13 @@ bool ViewProviderRegionPad::setEdit(int mode)
 {
     if (mode == 0) {
         savedSelection = Gui::Selection().getSelectionEx();
+        // A saved sketch may still carry the old cached region set. Refresh it
+        // before constructing the picker, including when editing an existing Pad.
+        auto pad = getObject<PartDesign::RegionPad>();
+        if (auto sketch = dynamic_cast<Sketcher::SketchObject*>(pad->Profile.getValue())) {
+            sketch->MakeInternals.setValue(true);
+            sketch->recomputeFeature();
+        }
     }
     bool result = ViewProviderPad::setEdit(mode);
     if (result && mode == 0) {

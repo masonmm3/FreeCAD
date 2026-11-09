@@ -487,3 +487,44 @@ class TestRegionPad(unittest.TestCase):
         self.valid(pad)
         self.assertEqual(pad.ResultKeys, keys)
         self.assertAlmostEqual(output.Shape.Volume, math.pi * 16 * 10, places=6)
+
+    def tabbed_plate(self, sketch, inner_circle=False):
+        # Four outward tabs share their inner edges with the plate perimeter.
+        # Repeated edges and branched corners used to suppress the plate cell.
+        for args in ((-30, -30, 60, 60), (-31, -30, 1, 60), (30, -30, 1, 60),
+                     (-30, 30, 60, 1), (-30, -31, 60, 1)):
+            self.rectangle(sketch, *args)
+        if inner_circle:
+            return self.circle(sketch, r=20)
+        self.rectangle(sketch, -25, -25, 50, 50)
+
+    def test_plate_band_with_shared_tab_edges_is_a_selectable_region(self):
+        sketch = self.sketch()
+        self.tabbed_plate(sketch)
+        sketch.MakeInternals = True
+        self.doc.recompute()
+        self.assertEqual(len(sketch.InternalShape.Faces), 6)
+        bands = [(i, face) for i, face in enumerate(sketch.InternalShape.Faces) if len(face.Wires) == 2]
+        self.assertEqual(len(bands), 1)
+        index, face = bands[0]
+        self.assertAlmostEqual(face.Area, 1100)
+        pad = self.pad(sketch, ['InternalFace%d' % (index+1)])
+        output = self.outputs(pad)[0]
+        self.assertAlmostEqual(output.Shape.Volume, 11000)
+
+    def test_recovered_plate_band_preserves_reference_when_inner_loop_changes(self):
+        sketch = self.sketch()
+        inner = self.tabbed_plate(sketch, inner_circle=True)
+        radius = sketch.addConstraint(Sketcher.Constraint('Radius', inner, 20))
+        sketch.MakeInternals = True
+        self.doc.recompute()
+        index = next(i for i, face in enumerate(sketch.InternalShape.Faces) if len(face.Wires) == 2)
+        pad = self.pad(sketch, ['InternalFace%d' % (index+1)])
+        output = self.outputs(pad)[0]
+        keys = pad.ResultKeys
+        sketch.setDatum(radius, 22)
+        self.doc.recompute()
+        self.valid(pad)
+        self.valid(output)
+        self.assertEqual(pad.ResultKeys, keys)
+        self.assertAlmostEqual(output.Shape.Volume, (3600 - math.pi * 22**2) * 10, places=5)

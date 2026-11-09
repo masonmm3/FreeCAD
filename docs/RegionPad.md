@@ -1,4 +1,4 @@
-# Region-based Pad (Inference build 1.1.4.2)
+# Region-based Pad (Inference build 1.1.4.3)
 
 Pad now lets you select enclosed sketch regions and choose **New Part** or **Add**.
 The existing Pad command/shortcut opens this workflow for sketch inputs.
@@ -50,7 +50,7 @@ solids with another CAD installation.
 
 ## Installing the update
 
-Close FreeCAD Inference, run `FreeCAD-Inference-1.1.4.2-Windows-x64-Setup.exe`,
+Close FreeCAD Inference, run `FreeCAD-Inference-1.1.4.3-Windows-x64-Setup.exe`,
 and keep the existing Inference installation folder to update it. The application
 and runtime are replaced; FreeCAD 1.1 user settings, macros, and user addons remain
 in their existing per-user locations. The installer keeps the separate Inference
@@ -58,6 +58,12 @@ shortcut and uninstall identity and rejects overwriting an unrelated FreeCAD
 installation. It is an unsigned local custom build.
 
 ## Implementation and verification
+
+Version 1.1.4.3 fixes missing enclosed regions when outer tab/frame edges share
+branched corners or repeated edges. It recovers omitted bounded faces with a
+planar partition while retaining the original faces and their order. Saved
+sketches refresh their region cache when Pad is edited. The fix does not modify
+the sketch's lines, constraints, or construction flags.
 
 `PartDesign::RegionPad` subclasses Pad and shares its native extrusion engine.
 It is a Body-independent producer with explicit regions and target semantics.

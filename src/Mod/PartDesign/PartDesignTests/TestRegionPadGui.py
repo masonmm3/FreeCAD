@@ -225,3 +225,24 @@ class TestRegionPadGui(unittest.TestCase):
         pads = [obj for obj in self.doc.Objects if obj.TypeId == 'PartDesign::RegionPad']
         self.assertEqual(len(pads), 1)
         self.assertEqual(len(pads[0].Profile[1]), 1)
+
+    def test_viewport_can_pick_plate_band_between_tabs_and_center(self):
+        sketch = self.model.sketch()
+        self.model.tabbed_plate(sketch)
+        self.doc.recompute()
+        pad = self.start()
+        self.assertEqual(len(sketch.InternalShape.Faces), 6)
+        self.click(-27, 0)
+        self.assertEqual(len(pad.Profile[1]), 1)
+        self.assertEqual(len(pad.Shape.Solids), 1)
+        self.assertAlmostEqual(pad.Shape.Volume, 11000)
+        screenshot = os.environ.get('FREECAD_REGION_PAD_BORDER_PREVIEW')
+        if screenshot:
+            self.window.grab().save(screenshot)
+        self.button(QtWidgets.QDialogButtonBox.Ok).click()
+        QtTest.QTest.qWait(200)
+        self.assertFalse(self.messages, self.messages)
+        outputs = [obj for obj in self.doc.Objects if obj.TypeId == 'PartDesign::RegionPadResult']
+        self.assertEqual(len(outputs), 1)
+        self.model.valid(outputs[0])
+        self.assertAlmostEqual(outputs[0].Shape.Volume, 1100 * pad.Length.Value)
