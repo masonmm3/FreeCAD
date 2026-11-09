@@ -451,6 +451,7 @@ void TaskExtrudeParameters::setSelectionMode(SelectionMode mode, Side side)
 
     selectionMode = mode;
     activeSelectionSide = side;
+    Q_EMIT referenceSelectionChanged(mode != None);
 
     switch (mode) {
         case SelectShape:

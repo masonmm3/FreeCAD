@@ -1301,7 +1301,21 @@ void CmdPartDesignPad::activated(int iMsg)
 {
     Q_UNUSED(iMsg);
 
-    prepareProfileBased(this, "Pad", 10.0);
+    // Keep existing planar-face/profile inputs on the legacy route. Sketch
+    // inputs use region selection and can create independent parts directly.
+    const auto selected = getSelection().getSelectionEx();
+    bool legacy = false;
+    for (const auto& item : selected) {
+        if (!item.getObject()->isDerivedFrom<Sketcher::SketchObject>()) {
+            legacy = true;
+        }
+    }
+    if (legacy) {
+        prepareProfileBased(this, "Pad", 10.0);
+    }
+    else {
+        doCommand(Gui::Command::Gui, "import PartDesign.RegionPad; PartDesign.RegionPad.start()");
+    }
 }
 
 bool CmdPartDesignPad::isActive()

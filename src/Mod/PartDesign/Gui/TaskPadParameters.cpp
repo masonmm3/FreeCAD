@@ -23,12 +23,20 @@
  ***************************************************************************/
 
 #include <Precision.hxx>
+#include <QMessageBox>
+#include <App/Document.h>
+#include <Gui/Command.h>
+#include <Gui/CommandT.h>
+#include <Gui/Document.h>
+#include <Gui/MainWindow.h>
+#include <Mod/PartDesign/App/FeatureRegionPad.h>
 
 
 #include <Mod/PartDesign/App/FeaturePad.h>
 
 #include "ui_TaskPadPocketParameters.h"
 #include "TaskPadParameters.h"
+#include "TaskRegionPadParameters.h"
 
 
 using namespace PartDesignGui;
@@ -142,8 +150,58 @@ TaskDlgPadParameters::TaskDlgPadParameters(ViewProviderPad* PadView, bool /*newO
     : TaskDlgExtrudeParameters(PadView)
     , parameters(new TaskPadParameters(PadView))
 {
+    if (getObject<PartDesign::RegionPad>()) {
+        regions = new TaskRegionPadParameters(PadView, parameters);
+        Content.push_back(regions);
+    }
     Content.push_back(parameters);
     Content.push_back(preview);
+}
+
+bool TaskDlgPadParameters::accept()
+{
+    if (!regions) {
+        return TaskDlgExtrudeParameters::accept();
+    }
+    auto pad = getObject<PartDesign::RegionPad>();
+    try {
+        parameters->setSelectionMode(TaskExtrudeParameters::None);
+        parameters->apply();
+        regions->apply();
+        pad->getDocument()->recompute();
+        if (!pad->isValid() || pad->Shape.getShape().isNull()) {
+            throw Base::ValueError(pad->getStatusString());
+        }
+        FCMD_OBJ_CMD(pad, "updateParts()");
+        pad->getDocument()->recompute();
+        regions->finish(true);
+        Gui::cmdGuiDocument(pad, "resetEdit()");
+        Gui::Command::commitCommand();
+        return true;
+    }
+    catch (const Base::Exception& error) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            tr("Pad could not be accepted"),
+            QString::fromUtf8(error.what())
+        );
+        return false;
+    }
+}
+
+bool TaskDlgPadParameters::reject()
+{
+    if (regions) {
+        regions->finish(false);
+    }
+    return TaskDlgExtrudeParameters::reject();
+}
+
+void TaskDlgPadParameters::modifyStandardButtons(QDialogButtonBox* box)
+{
+    if (regions) {
+        regions->setButtons(box);
+    }
 }
 
 //==== calls from the TaskView ===============================================================

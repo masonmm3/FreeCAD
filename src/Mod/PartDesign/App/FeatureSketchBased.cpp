@@ -761,7 +761,7 @@ void ProfileBased::onBaseFeatureRerouted(
     }
 }
 
-void ProfileBased::getUpToFaceFromLinkSub(TopoShape& upToFace, const App::PropertyLinkSub& refFace)
+void ProfileBased::getUpToFaceFromLinkSub(TopoShape& upToFace, const App::PropertyLinkSub& refFace) const
 {
     App::DocumentObject* ref = refFace.getValue();
 
@@ -896,7 +896,7 @@ TopoShape ProfileBased::moveProfileToStart(
 int ProfileBased::getUpToShapeFromLinkSubList(
     TopoShape& upToShape,
     const App::PropertyLinkSubList& refShape
-)
+) const
 {
     auto subSets = refShape.getSubListValues();
 

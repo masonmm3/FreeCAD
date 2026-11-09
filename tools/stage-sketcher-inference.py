@@ -118,11 +118,14 @@ def main():
             shutil.copy2(libpack / name, licenses / name)
     shutil.copy2(repo / 'LICENSE', stage / 'LICENSE.txt')
     shutil.copy2(repo / 'docs/SketcherPointInference.md', stage / 'SketcherPointInference.md')
+    shutil.copy2(repo / 'docs/RegionPad.md', stage / 'RegionPad.md')
     commit = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
     (stage / 'README.txt').write_text(
-        'FreeCAD Inference 1.1.4 (custom Windows x64 build)\n\n'
+        'FreeCAD Inference 1.1.4.2 (custom Windows x64 build)\n\n'
         'Includes Sketcher, Part, Part Design, Import, Material, Measure and Start.\n'
         'See SketcherPointInference.md for the hover-point drawing behavior.\n'
+        'See RegionPad.md for region selection and New Part/Add in Pad.\n'
+        'To update, close FreeCAD Inference and install into its existing folder.\n'
         'Uses your existing FreeCAD 1.1 user preferences and user-installed addons.\n'
         'This package installs alongside the standard FreeCAD application.\n\n'
         f'Source: https://github.com/masonmm3/FreeCAD/tree/{commit}\n'

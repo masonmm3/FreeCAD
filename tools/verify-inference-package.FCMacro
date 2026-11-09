@@ -27,11 +27,18 @@ def verify():
         import AddonManager
         import Widgets.addonmanager_utility_dialogs
         from SketcherTests.TestPointInferenceGui import TestPointInferenceGui
+        from PartDesignTests.TestRegionPad import TestRegionPad
+        from PartDesignTests.TestRegionPadGui import TestRegionPadGui
+        Gui.activateWorkbench('PartDesignWorkbench')
 
         with (output / 'gui-tests.log').open('w', encoding='utf-8') as stream:
-            result = unittest.TextTestRunner(stream=stream, verbosity=2).run(
-                unittest.defaultTestLoader.loadTestsFromTestCase(TestPointInferenceGui))
-        assert result.wasSuccessful(), 'Packaged inference GUI regression failed'
+            suite = unittest.TestSuite([
+                unittest.defaultTestLoader.loadTestsFromTestCase(TestPointInferenceGui),
+                unittest.defaultTestLoader.loadTestsFromTestCase(TestRegionPad),
+                unittest.defaultTestLoader.loadTestsFromTestCase(TestRegionPadGui),
+            ])
+            result = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
+        assert result.wasSuccessful(), 'Packaged drawing/Pad regression failed'
         for workbench in ('PartWorkbench', 'PartDesignWorkbench', 'SketcherWorkbench'):
             Gui.activateWorkbench(workbench)
             assert Gui.activeWorkbench().name() == workbench, workbench
@@ -39,6 +46,7 @@ def verify():
         report = {
             'passed': True,
             'tests': result.testsRun,
+            'region_pad': True,
             'version': App.Version(),
             'home': App.getHomePath(),
             'modules': {'Part': Part.__file__, 'Sketcher': Sketcher.__file__},

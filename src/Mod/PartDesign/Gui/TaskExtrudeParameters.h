@@ -145,6 +145,9 @@ public:
 
     void setSelectionMode(SelectionMode mode, Side side = Side::First);
 
+Q_SIGNALS:
+    void referenceSelectionChanged(bool active);
+
 protected:
     // This struct holds all pointers for one side's UI and properties
     struct SideController

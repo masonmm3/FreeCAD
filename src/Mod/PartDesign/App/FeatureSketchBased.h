@@ -78,7 +78,7 @@ public:
      * this one is made from: either from Base, if there is one, or from sketch,
      * if there is no base.
      */
-    void positionByPrevious();
+    virtual void positionByPrevious();
 
     /** applies a transform on the Placement of the Sketch or its
      *  support if it has one
@@ -119,7 +119,7 @@ public:
      * @param profile: optional profile object, if not given then use 'Profile' property
      * @param subs: optional profile sub-object names, if not given then use 'Profile' property
      */
-    TopoShape getTopoShapeVerifiedFace(
+    virtual TopoShape getTopoShapeVerifiedFace(
         bool silent = false,
         bool allowOpen = false,
         const App::DocumentObject* profile = nullptr,
@@ -135,7 +135,7 @@ public:
     /// Returns the face of the sketch support (if any)
     const TopoDS_Face getSupportFace() const;
     // TODO: Toponaming April 2024 Deprecated in favor of TopoShape method.  Remove when possible.
-    TopoShape getTopoShapeSupportFace() const;
+    virtual TopoShape getTopoShapeSupportFace() const;
 
     virtual Base::Vector3d getProfileNormal() const;
 
@@ -175,7 +175,7 @@ protected:
     static void getFaceFromLinkSub(TopoDS_Face& upToFace, const App::PropertyLinkSub& refFace);
 
     /// Extract a face from a given LinkSub
-    static void getUpToFaceFromLinkSub(TopoShape& upToFace, const App::PropertyLinkSub& refFace);
+    virtual void getUpToFaceFromLinkSub(TopoShape& upToFace, const App::PropertyLinkSub& refFace) const;
 
     double getStartReferenceOffset(
         const TopoShape& profileShape,
@@ -193,10 +193,10 @@ protected:
 
     /// Create a shape with shapes and faces from a given LinkSubList
     /// return the face count or 2 if a unique full shape is selected
-    static int getUpToShapeFromLinkSubList(
+    virtual int getUpToShapeFromLinkSubList(
         TopoShape& upToShape,
         const App::PropertyLinkSubList& refShape
-    );
+    ) const;
 
     /// Find a valid face to extrude up to
     static void getUpToFace(
@@ -230,7 +230,7 @@ protected:
     /// added (Revolution) from the support
     double getReversedAngle(const Base::Vector3d& b, const Base::Vector3d& v) const;
     /// get Axis from ReferenceAxis
-    void getAxis(
+    virtual void getAxis(
         const App::DocumentObject* pcReferenceAxis,
         const std::vector<std::string>& subReferenceAxis,
         Base::Vector3d& base,

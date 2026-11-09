@@ -33,6 +33,7 @@ from PartDesignTests.TestShapeBinder import TestSubShapeBinder
 
 # additive/subtractive features & primitives
 from PartDesignTests.TestPad import TestPad
+from PartDesignTests.TestRegionPad import TestRegionPad
 from PartDesignTests.TestPocket import TestPocket
 from PartDesignTests.TestHelix import TestHelix
 from PartDesignTests.TestHole import TestHole

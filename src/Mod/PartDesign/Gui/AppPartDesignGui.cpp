@@ -55,6 +55,7 @@
 #include "ViewProviderMultiTransform.h"
 #include "ViewProviderPathPattern.h"
 #include "ViewProviderPad.h"
+#include "ViewProviderRegionPad.h"
 #include "ViewProviderPipe.h"
 #include "ViewProviderPointPattern.h"
 #include "ViewProviderPocket.h"
@@ -138,6 +139,8 @@ PyMOD_INIT_FUNC(PartDesignGui)
     PartDesignGui::ViewProviderPocket        ::init();
     PartDesignGui::ViewProviderHole          ::init();
     PartDesignGui::ViewProviderPad           ::init();
+    PartDesignGui::ViewProviderRegionPad     ::init();
+    PartDesignGui::ViewProviderRegionPadResult::init();
     PartDesignGui::ViewProviderRevolution    ::init();
     PartDesignGui::ViewProviderDressUp       ::init();
     PartDesignGui::ViewProviderGroove        ::init();

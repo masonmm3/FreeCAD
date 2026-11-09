@@ -50,6 +50,7 @@
 #include "FeatureMultiTransform.h"
 #include "FeaturePad.h"
 #include "FeaturePathPattern.h"
+#include "FeatureRegionPad.h"
 #include "FeaturePipe.h"
 #include "FeaturePointPattern.h"
 #include "FeaturePocket.h"
@@ -115,6 +116,8 @@ PyMOD_INIT_FUNC(_PartDesign)
     PartDesign::Body                        ::init();
     PartDesign::FeatureExtrude              ::init();
     PartDesign::Pad                         ::init();
+    PartDesign::RegionPad                   ::init();
+    PartDesign::RegionPadResult             ::init();
     PartDesign::Pocket                      ::init();
     PartDesign::Fillet                      ::init();
     PartDesign::Revolved                    ::init();

@@ -11,6 +11,7 @@ set(PartDesign_Scripts
     __init__.py
     Init.py
     TestPartDesignApp.py
+    RegionPad.py
 )
 
 if(BUILD_GUI)
@@ -42,6 +43,7 @@ set(PartDesign_TestScripts
     PartDesignTests/TestDatum.py
     PartDesignTests/TestShapeBinder.py
     PartDesignTests/TestPad.py
+    PartDesignTests/TestRegionPad.py
     PartDesignTests/TestPocket.py
     PartDesignTests/TestHelix.py
     PartDesignTests/TestHole.py
@@ -71,6 +73,7 @@ if(BUILD_GUI)
     list(APPEND PartDesign_TestScripts
         PartDesignTests/TestMaterial.py
         PartDesignTests/TestSuppressed.py
+        PartDesignTests/TestRegionPadGui.py
     )
 endif(BUILD_GUI)
 

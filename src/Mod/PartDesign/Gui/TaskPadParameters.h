@@ -41,6 +41,7 @@ class ViewProvider;
 
 namespace PartDesignGui
 {
+class TaskRegionPadParameters;
 
 
 class TaskPadParameters: public TaskExtrudeParameters
@@ -66,6 +67,9 @@ class TaskDlgPadParameters: public TaskDlgExtrudeParameters
 
 public:
     explicit TaskDlgPadParameters(ViewProviderPad* PadView, bool newObj = false);
+    bool accept() override;
+    bool reject() override;
+    void modifyStandardButtons(QDialogButtonBox*) override;
 
 protected:
     TaskExtrudeParameters* getTaskParameters() override
@@ -75,6 +79,7 @@ protected:
 
 private:
     TaskPadParameters* parameters;
+    TaskRegionPadParameters* regions = nullptr;
 };
 
 }  // namespace PartDesignGui

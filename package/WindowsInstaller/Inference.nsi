@@ -13,20 +13,21 @@ SetCompressorDictSize 32
 !define PRODUCT "FreeCAD Inference"
 !define APPKEY "Software\FreeCADInference"
 !define UNINSTALLKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FreeCADInference"
-Name "${PRODUCT} 1.1.4"
+Name "${PRODUCT} 1.1.4.2"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\FreeCAD Inference"
 InstallDirRegKey HKCU "${APPKEY}" "InstallLocation"
-VIProductVersion "1.1.4.1"
+VIProductVersion "1.1.4.2"
 VIAddVersionKey /LANG=1033 "ProductName" "${PRODUCT}"
-VIAddVersionKey /LANG=1033 "FileDescription" "FreeCAD with Sketcher hover-point inference"
-VIAddVersionKey /LANG=1033 "FileVersion" "1.1.4.1"
+VIAddVersionKey /LANG=1033 "FileDescription" "FreeCAD with region Pad and Sketcher point inference"
+VIAddVersionKey /LANG=1033 "FileVersion" "1.1.4.2"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "FreeCAD contributors; LGPL-2.1-or-later"
 !define MUI_ICON "..\..\src\Main\icon.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Install FreeCAD with hovered-point alignment in Sketcher.$\r$\n$\r$\nIncludes Sketcher, Part, Part Design, Import, Material, Measure and Start.$\r$\n$\r$\nInstalls alongside standard FreeCAD and uses your existing FreeCAD 1.1 preferences and user addons."
+!define MUI_WELCOMEPAGE_TEXT "Install or update FreeCAD Inference with region-based Pad, New Part/Add, and hovered-point alignment in Sketcher.$\r$\n$\r$\nClose FreeCAD Inference before updating. Choose its existing folder to update it.$\r$\n$\r$\nUses your existing FreeCAD 1.1 preferences and user addons."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${STAGE}\LICENSE.txt"
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDestination
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -50,7 +51,40 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+Function CheckDestination
+  IfFileExists "$INSTDIR\bin\FreeCAD.exe" 0 destination_ok
+  ; Only replace an Inference package, never an unrelated FreeCAD installation.
+  IfFileExists "$INSTDIR\package-manifest.json" 0 wrong_destination
+  ClearErrors
+  FileOpen $R0 "$INSTDIR\README.txt" r
+  IfErrors wrong_destination
+  FileRead $R0 $R1
+  FileClose $R0
+  StrCpy $R1 $R1 17
+  StrCmp $R1 "${PRODUCT}" 0 wrong_destination
+  ; Fail before extracting anything if the installed application is running or
+  ; the directory cannot be updated by the current user.
+  System::Call 'kernel32::CreateFileW(w "$INSTDIR\bin\FreeCAD.exe", i 0xC0000000, i 0, p 0, i 3, i 0, p 0) p .r0'
+  StrCmp $0 -1 in_use
+  System::Call 'kernel32::CloseHandle(p r0)'
+  IfFileExists "$INSTDIR\bin\FreeCADApp.dll" 0 destination_ok
+  System::Call 'kernel32::CreateFileW(w "$INSTDIR\bin\FreeCADApp.dll", i 0xC0000000, i 0, p 0, i 3, i 0, p 0) p .r0'
+  StrCmp $0 -1 in_use
+  System::Call 'kernel32::CloseHandle(p r0)'
+  Goto destination_ok
+wrong_destination:
+  MessageBox MB_OK|MB_ICONSTOP "This folder contains a different FreeCAD installation. Choose your FreeCAD Inference folder or a new folder." /SD IDOK
+  SetErrorLevel 2
+  Abort
+in_use:
+  MessageBox MB_OK|MB_ICONSTOP "The existing installation is in use or is not writable. Close FreeCAD Inference and try again, or choose a writable folder." /SD IDOK
+  SetErrorLevel 3
+  Abort
+destination_ok:
+FunctionEnd
+
 Section "FreeCAD Inference"
+  Call CheckDestination
   SetOutPath "$INSTDIR"
   SetDetailsPrint textonly
   DetailPrint "Installing FreeCAD Inference..."
@@ -63,8 +97,8 @@ Section "FreeCAD Inference"
     CreateShortcut "$SMPROGRAMS\${PRODUCT}\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
     CreateShortcut "$DESKTOP\${PRODUCT}.lnk" "$INSTDIR\bin\FreeCAD.exe"
     WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
-    WriteRegStr HKCU "${UNINSTALLKEY}" "DisplayName" "${PRODUCT} 1.1.4"
-    WriteRegStr HKCU "${UNINSTALLKEY}" "DisplayVersion" "1.1.4.1"
+    WriteRegStr HKCU "${UNINSTALLKEY}" "DisplayName" "${PRODUCT} 1.1.4.2"
+    WriteRegStr HKCU "${UNINSTALLKEY}" "DisplayVersion" "1.1.4.2"
     WriteRegStr HKCU "${UNINSTALLKEY}" "Publisher" "masonmm3 / FreeCAD contributors"
     WriteRegStr HKCU "${UNINSTALLKEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "${UNINSTALLKEY}" "DisplayIcon" "$INSTDIR\bin\FreeCAD.exe,0"

@@ -93,7 +93,7 @@ public:
     /// Returns the BaseFeature property's shape (if any)
     virtual const TopoDS_Shape& getBaseShape() const;
     /// Returns the BaseFeature property's TopoShape (if any)
-    Part::TopoShape getBaseTopoShape(bool silent = false) const;
+    virtual Part::TopoShape getBaseTopoShape(bool silent = false) const;
     /// Returns a linked shape in this feature's Body coordinate system.
     Part::TopoShape getTopoShapeInLocalCoordinates(const App::DocumentObject* object) const;
 
@@ -159,7 +159,7 @@ protected:
      * Checks if the single-solid body rule is fulfilled.
      */
     bool isSingleSolidRuleSatisfied(const TopoDS_Shape&, TopAbs_ShapeEnum type = TopAbs_SOLID);
-    SingleSolidRuleMode singleSolidRuleMode() const;
+    virtual SingleSolidRuleMode singleSolidRuleMode() const;
 
     void updateSuppressedShape();
 

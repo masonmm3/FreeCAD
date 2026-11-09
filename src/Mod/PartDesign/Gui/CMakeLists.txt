@@ -66,6 +66,10 @@ SET(PartDesignGuiViewProvider_SRCS
     ViewProviderExtrude.h
     ViewProviderPad.cpp
     ViewProviderPad.h
+    ViewProviderRegionPad.cpp
+    ViewProviderRegionPad.h
+    TaskRegionPadParameters.cpp
+    TaskRegionPadParameters.h
     ViewProviderHole.cpp
     ViewProviderHole.h
     ViewProviderPocket.cpp

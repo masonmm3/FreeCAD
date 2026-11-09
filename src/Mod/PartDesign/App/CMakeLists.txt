@@ -7,12 +7,14 @@ include_directories(
 
 generate_from_py(Body)
 generate_from_py(Feature)
+generate_from_py(RegionPad)
 
 
 set(PartDesign_LIBS
     ${OCC_LIBRARIES}
     ${OCC_DEBUG_LIBRARIES}
     Part
+    Sketcher
     FreeCADApp
 )
 
@@ -87,6 +89,8 @@ SET(FeaturesSketchBased_SRCS
     FeatureSketchBased.h
     FeaturePad.cpp
     FeaturePad.h
+    FeatureRegionPad.h
+    FeatureRegionPad.cpp
     FeaturePocket.cpp
     FeaturePocket.h
     FeatureRevolved.cpp
@@ -132,6 +136,8 @@ SET(Python_SRCS
     BodyPyImp.cpp
     Feature.pyi
     FeaturePyImp.cpp
+    RegionPad.pyi
+    RegionPadPyImp.cpp
 )
 SOURCE_GROUP("Python" FILES ${Python_SRCS})
 

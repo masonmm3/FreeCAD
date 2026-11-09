@@ -1,0 +1,75 @@
+# Region-based Pad (Inference build 1.1.4.2)
+
+Pad now lets you select enclosed sketch regions and choose **New Part** or **Add**.
+The existing Pad command/shortcut opens this workflow for sketch inputs.
+
+1. Select a sketch and invoke Pad, or invoke Pad and choose its source sketch.
+2. Choose New Part or Add. Add requires one target part.
+3. Use **Picking regions** to toggle enclosed areas in the viewport. Click several
+   areas without Ctrl. The list supports Remove and Clear.
+4. Set the normal Pad dimensions, direction, symmetry/two sides, taper, or end condition.
+5. Check the preview and part count, then accept.
+
+Selecting an entire sketch initially preserves its conventional holes. **Profile**
+restores that selection. **All** selects every enclosed area, including the insides
+of holes, and can therefore fill them intentionally. Construction lines do not
+partition regions. New Part does not need an active Body; Add is suggested when
+the sketch belongs to the active Body and that Body already contains material.
+
+New Part creates an independent Body for each connected solid. Adjacent selected
+regions that form one solid become one part. Contact with an existing part does
+not merge it. Add fuses only with the chosen target and rejects detached material.
+The source sketch remains in its original container.
+
+Double-click a result's Pad feature, use its Edit shared Pad action, or edit the
+shared Pad producer to change the common operation. Bodies support subsequent
+native Part Design features. Newly created parts can be placed independently.
+
+Region references use native sketch topology names, validated against persistent
+sketch geometry identities and boundary orientation. Resizing or moving a sketch
+retains the selected regions. If a selected region is deleted or changed
+ambiguously, edit Pad and explicitly reselect it. Unrelated newly drawn regions
+are not automatically added to an existing operation.
+
+If changing regions or taper changes the output parts, existing result features
+report that Pad needs an update. Edit the shared Pad and accept its new preview
+to reconcile the outputs. Matching parts keep their identity. Removal of a Body
+with other features or downstream dependents is blocked; resolve those
+dependencies first. Recompute never creates or deletes document objects.
+
+Cancel restores the sketch's previous region-generation setting, visibility and
+selection. Accept creates the producer and Bodies as one undoable transaction.
+Existing legacy Pads retain their previous behavior and properties. Planar-face
+Pad inputs remain available through the legacy path. Pocket remains the cut tool.
+
+This version accepts regions from one sketch in the current document and Add to
+one target Body. New Part with no base uses Dimension or an explicit up-to
+face/shape; implicit To first/To last require an Add target. New producer/result
+types require this fork for editing/recomputation; use STEP to share resulting
+solids with another CAD installation.
+
+## Installing the update
+
+Close FreeCAD Inference, run `FreeCAD-Inference-1.1.4.2-Windows-x64-Setup.exe`,
+and keep the existing Inference installation folder to update it. The application
+and runtime are replaced; FreeCAD 1.1 user settings, macros, and user addons remain
+in their existing per-user locations. The installer keeps the separate Inference
+shortcut and uninstall identity and rejects overwriting an unrelated FreeCAD
+installation. It is an unsigned local custom build.
+
+## Implementation and verification
+
+`PartDesign::RegionPad` subclasses Pad and shares its native extrusion engine.
+It is a Body-independent producer with explicit regions and target semantics.
+`PartDesign::RegionPadResult` is a native additive Part Design feature in each
+destination Body. It references the producer and a stable output key. Output
+reconciliation is an explicit transaction through `updateParts()`; persistence
+and geometry recompute work without the GUI.
+
+The native tests in `PartDesignTests/TestRegionPad.py` exercise selected and
+adjacent regions, holes, independent Bodies, Add, invalid inputs, stable
+references, transformed containers, downstream features, save/reopen and undo.
+`TestRegionPadGui.py` exercises the actual Pad command, task controls, viewport
+clicks, cancellation, shared editing and invalid-preview acceptance behavior.
+The package verification macro also reruns the original hovered-point inference
+tests against the installed application.
