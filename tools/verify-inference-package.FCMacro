@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Run against an installed package with isolated -u/-s preference files.
+
+Set FREECAD_PACKAGE_QA_DIR to an existing writable directory for the report.
+The GUI closes automatically after testing.
+"""
+import json
+import os
+from pathlib import Path
+import sys
+import traceback
+import unittest
+
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore
+
+output = Path(os.environ['FREECAD_PACKAGE_QA_DIR'])
+
+
+def verify():
+    report = {}
+    try:
+        import Part
+        import Sketcher
+        import Show
+        import AddonManager
+        import Widgets.addonmanager_utility_dialogs
+        from SketcherTests.TestPointInferenceGui import TestPointInferenceGui
+
+        with (output / 'gui-tests.log').open('w', encoding='utf-8') as stream:
+            result = unittest.TextTestRunner(stream=stream, verbosity=2).run(
+                unittest.defaultTestLoader.loadTestsFromTestCase(TestPointInferenceGui))
+        assert result.wasSuccessful(), 'Packaged inference GUI regression failed'
+        for workbench in ('PartWorkbench', 'PartDesignWorkbench', 'SketcherWorkbench'):
+            Gui.activateWorkbench(workbench)
+            assert Gui.activeWorkbench().name() == workbench, workbench
+        assert 'Start_Start' in Gui.listCommands(), 'Start page command missing'
+        report = {
+            'passed': True,
+            'tests': result.testsRun,
+            'version': App.Version(),
+            'home': App.getHomePath(),
+            'modules': {'Part': Part.__file__, 'Sketcher': Sketcher.__file__},
+            'python_path': sys.path,
+            'existing_tool_commands': {
+                name: name in Gui.listCommands()
+                for name in ('BoxTubing_Convert', 'Lighten_FromSketch', 'Std_AddonMgr')
+            },
+        }
+    except Exception:
+        report = {'passed': False, 'error': traceback.format_exc()}
+    finally:
+        (output / 'verification.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        for name in list(App.listDocuments()):
+            App.closeDocument(name)
+        Gui.getMainWindow().close()
+
+
+QtCore.QTimer.singleShot(2000, verify)

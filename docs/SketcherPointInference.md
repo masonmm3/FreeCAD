@@ -85,3 +85,31 @@ FreeCAD -t TestSketcherGui
 These exercise the existing Line, Polyline, and Rectangle commands, real
 point-to-point constraints, two remembered references, disabling inference, and
 the one-remaining-width-DoF rectangle scenario.
+
+### Package the Windows installer
+
+Install NSIS 3, then package the focused build using a new output directory:
+
+```powershell
+.\tools\package-sketcher-inference.ps1 -BuildDirectory C:\path\to\build -LibPack C:\path\to\LibPack-1.1.0-v3.1.1.3-Release -OutputDirectory C:\path\to\installer
+```
+
+The installer contains the application, Python/Qt/native dependencies, material
+resources, dependency notices, and a SHA-256 payload manifest. The staging tool
+follows normal and delayed PE imports to collect runtime DLLs without packaging
+the compiler toolchain. The output directory also contains the installer SHA-256.
+
+It installs per user to `%LOCALAPPDATA%\Programs\FreeCAD Inference`, creates its
+own desktop and Start menu shortcuts, and provides a Windows Apps uninstall entry.
+It shares FreeCAD 1.1 user preferences and addons. Uninstall removes only files
+from the packaged manifest; user preferences and user-created files remain.
+This focused build includes the workbenches listed above, rather than the full
+official distribution. It is an unsigned custom build.
+
+For package QA, `/S /PACKAGE_TEST /D=C:\path\to\test-install` installs silently
+without creating shortcuts or registry entries. Run that copy with isolated
+`-u` and `-s` configuration files and `tools/verify-inference-package.FCMacro`,
+setting `FREECAD_PACKAGE_QA_DIR` to the report directory. It runs the six drawing
+regressions from the installed package, checks the core workbenches, and exits.
+The report records the actual loaded module paths so build-tree dependencies
+can be detected.
