@@ -705,7 +705,8 @@ void SketcherGui::removeRedundantHorizontalVertical(
     if (rmvhorvert) {
         for (std::vector<AutoConstraint>::reverse_iterator it = sug2.rbegin(); it != sug2.rend();
              ++it) {
-            if ((*it).Type == Sketcher::Horizontal || (*it).Type == Sketcher::Vertical) {
+            if (!it->PointAlignment
+                && (it->Type == Sketcher::Horizontal || it->Type == Sketcher::Vertical)) {
                 sug2.erase(std::next(it).base());
                 it = sug2.rbegin();  // erase invalidates the iterator
             }

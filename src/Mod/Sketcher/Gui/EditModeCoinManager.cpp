@@ -45,6 +45,7 @@
 #include <Inventor/nodes/SoLineSet.h>
 #include <Inventor/nodes/SoMarkerSet.h>
 #include <Inventor/nodes/SoMaterial.h>
+#include <Inventor/nodes/SoMaterialBinding.h>
 #include <Inventor/nodes/SoPickStyle.h>
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoText2.h>
@@ -1034,6 +1035,24 @@ void EditModeCoinManager::drawEditMarkers(
     editModeScenegraphNodes.EditMarkerSet->markerIndex.finishEditing();
 }
 
+void EditModeCoinManager::drawInferenceGuides(const std::vector<Base::Vector2d>& points)
+{
+    auto* coordinates = editModeScenegraphNodes.InferenceCoordinate;
+    auto* lines = editModeScenegraphNodes.InferenceLineSet;
+    const auto count = points.size() / 2;
+    coordinates->point.setNum(count * 2);
+    lines->numVertices.setNum(count);
+    const double z = ViewProviderSketchCoinAttorney::getViewOrientationFactor(viewProvider)
+        * drawingParameters.zEdit;
+    for (size_t i = 0; i < count; ++i) {
+        lines->numVertices.set1Value(i, 2);
+        for (size_t j = 0; j < 2; ++j) {
+            const auto& point = points[2 * i + j];
+            coordinates->point.set1Value(2 * i + j, point.x, point.y, z);
+        }
+    }
+}
+
 void EditModeCoinManager::drawEdit(const std::vector<Base::Vector2d>& EditCurve, GeometryCreationMode mode)
 {
     editModeScenegraphNodes.EditCurveSet->numVertices.setNum(1);
@@ -1945,6 +1964,33 @@ void EditModeCoinManager::createEditModeInventorNodes()
     editModeScenegraphNodes.EditCurveSet = new SoLineSet;
     editModeScenegraphNodes.EditCurveSet->setName("EditCurveLineSet");
     editCurvesRoot->addChild(editModeScenegraphNodes.EditCurveSet);
+
+    // Inference guides are visual feedback only and must never become pick targets
+    // or change Fit All's bounding box.
+    auto* inferenceRoot = new SoSeparator;
+    inferenceRoot->setName("Sketch_PointInferenceGuides");
+    auto* inferenceBounds = new Gui::SoSkipBoundingGroup;
+    editModeScenegraphNodes.EditRoot->addChild(inferenceBounds);
+    inferenceBounds->addChild(inferenceRoot);
+    auto* inferencePickStyle = new SoPickStyle;
+    inferencePickStyle->style = SoPickStyle::UNPICKABLE;
+    inferenceRoot->addChild(inferencePickStyle);
+    auto* inferenceBinding = new SoMaterialBinding;
+    inferenceBinding->value = SoMaterialBinding::OVERALL;
+    inferenceRoot->addChild(inferenceBinding);
+    auto* inferenceMaterial = new SoMaterial;
+    inferenceMaterial->diffuseColor.setValue(1.f, 0.65f, 0.15f);
+    inferenceRoot->addChild(inferenceMaterial);
+    auto* inferenceStyle = new SoDrawStyle;
+    inferenceStyle->linePattern = 0xF0F0;
+    inferenceStyle->lineWidth = 1.5f * drawingParameters.pixelScalingFactor;
+    inferenceRoot->addChild(inferenceStyle);
+    editModeScenegraphNodes.InferenceCoordinate = new SoCoordinate3;
+    editModeScenegraphNodes.InferenceCoordinate->setName("PointInferenceCoordinates");
+    inferenceRoot->addChild(editModeScenegraphNodes.InferenceCoordinate);
+    editModeScenegraphNodes.InferenceLineSet = new SoLineSet;
+    editModeScenegraphNodes.InferenceLineSet->numVertices.setNum(0);
+    inferenceRoot->addChild(editModeScenegraphNodes.InferenceLineSet);
 
     // stuff for the EditMarkers +++++++++++++++++++++++++++++++++++++++
     SoSeparator* editMarkersRoot = new SoSeparator;

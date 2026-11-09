@@ -115,6 +115,14 @@ public:
 
     ~DrawSketchHandlerRectangle() override = default;
 
+    bool supportsPointInference() const override
+    {
+        // Radius and frame-thickness stages are scalar inputs, not new corners.
+        const bool threePoints = constructionMethod() == ConstructionMethod::ThreePoints
+            || constructionMethod() == ConstructionMethod::CenterAnd3Points;
+        return state() <= (threePoints ? SelectMode::SeekThird : SelectMode::SeekSecond);
+    }
+
 private:
     std::list<Gui::InputHint> getToolHints() const override
     {

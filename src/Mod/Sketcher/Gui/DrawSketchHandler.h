@@ -41,6 +41,7 @@
 #include "AutoConstraint.h"
 #include "Utils.h"
 #include "SnapManager.h"
+#include "PointInference.h"
 
 class QWidget;
 class QTimer;
@@ -129,6 +130,10 @@ private:
         const std::vector<Base::Vector2d>& EditMarkers,
         unsigned int augmentationlevel = 0
     );
+    static inline void drawInferenceGuides(
+        ViewProviderSketch& vp,
+        const std::vector<Base::Vector2d>& points
+    );
     static inline void setAxisPickStyle(ViewProviderSketch& vp, bool on);
     static inline void moveCursorToSketchPoint(ViewProviderSketch& vp, Base::Vector2d point);
     static inline void ensureFocus(ViewProviderSketch& vp);
@@ -185,6 +190,13 @@ public:
     virtual void mouseMove(SnapManager::SnapHandle snapHandle) = 0;
     virtual bool pressButton(Base::Vector2d pos) = 0;
     virtual bool releaseButton(Base::Vector2d pos) = 0;
+
+    // Existing drawing tools opt in; selection, dragging, and editing tools do not.
+    virtual bool supportsPointInference() const
+    {
+        return false;
+    }
+    Base::Vector2d inferPointPosition(const Base::Vector2d& position);
 
     /// Cancels the current tool action. Used by Esc, right click, and OVP cancel.
     virtual void cancelCurrentAction();
@@ -420,6 +432,12 @@ protected:
 
     bool seekAlignmentAutoConstraint(std::vector<AutoConstraint>& constraints, const Base::Vector2d& Dir);
 
+    void seekPointInferenceConstraints(
+        std::vector<AutoConstraint>& constraints,
+        const Base::Vector2d& position,
+        const Base::Vector2d& direction
+    );
+
     bool seekTangentAutoConstraint(
         std::vector<AutoConstraint>& constraints,
         const Base::Vector2d& Pos,
@@ -449,6 +467,8 @@ private:
     bool parallelPerpendicularRefFromEndpoint {false};
     int lastHoveredGeoId {Sketcher::GeoEnum::GeoUndef};
     QTimer* hoverTimer {nullptr};
+    PointInference pointInference;
+    PointInference::Alignment pointAlignment {0., 0., {}, {}};
 };
 
 

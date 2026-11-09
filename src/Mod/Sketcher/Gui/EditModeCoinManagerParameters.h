@@ -472,6 +472,8 @@ struct EditModeScenegraphNodes
     SoCoordinate3* EditCurvesCoordinate;
     SoLineSet* EditCurveSet;
     SoDrawStyle* EditCurvesDrawStyle;
+    SoCoordinate3* InferenceCoordinate;
+    SoLineSet* InferenceLineSet;
     SoPickStyle* pickStyleAxes;
     //@}
 

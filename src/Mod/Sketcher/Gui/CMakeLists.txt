@@ -46,6 +46,7 @@ SET(SketcherGui_SRCS
     Command.h
     Command.cpp
     AutoConstraint.h
+    PointInference.h
     Utils.h
     Utils.cpp
     CircleEllipseConstructionMethod.h

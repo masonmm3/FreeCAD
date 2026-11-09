@@ -121,6 +121,25 @@ Requires to re-enter edit mode to take effect.</string>
        </widget>
       </item>
       <item>
+       <widget class="Gui::PrefCheckBox" name="checkBoxPointInference">
+        <property name="toolTip">
+         <string>Hover over a point while drawing a line, polyline, or rectangle to remember it. Move away to infer horizontal or vertical alignment. Hold Shift to suppress inference.</string>
+        </property>
+        <property name="text">
+         <string>Infer alignment from hovered points</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>PointInference</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Sketcher</cstring>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="Gui::PrefCheckBox" name="checkBoxEnableEscape">
         <property name="toolTip">
          <string>Allows to leave the sketch edit mode by pressing the Esc key</string>

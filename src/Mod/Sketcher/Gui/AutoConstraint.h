@@ -42,6 +42,8 @@ struct AutoConstraint
     Sketcher::ConstraintType Type;
     int GeoId;
     Sketcher::PointPos PosId;
+    // Horizontal/Vertical alignment to a remembered point, rather than a line.
+    bool PointAlignment = false;
 };
 
 }  // namespace SketcherGui

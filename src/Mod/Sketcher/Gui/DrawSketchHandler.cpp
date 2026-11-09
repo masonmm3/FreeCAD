@@ -34,6 +34,7 @@
 #include <QTimer>
 
 #include <Inventor/events/SoKeyboardEvent.h>
+#include <Inventor/SoRenderManager.h>
 
 #include <Base/Console.h>
 #include <Base/Exception.h>
@@ -168,6 +169,14 @@ inline void ViewProviderSketchDrawSketchHandlerAttorney::drawEditMarkers(
 )
 {
     vp.drawEditMarkers(EditMarkers, augmentationlevel);
+}
+
+inline void ViewProviderSketchDrawSketchHandlerAttorney::drawInferenceGuides(
+    ViewProviderSketch& vp,
+    const std::vector<Base::Vector2d>& points
+)
+{
+    vp.drawInferenceGuides(points);
 }
 
 inline void ViewProviderSketchDrawSketchHandlerAttorney::setAxisPickStyle(ViewProviderSketch& vp, bool on)
@@ -405,6 +414,10 @@ void DrawSketchHandler::setSketchGui(ViewProviderSketch* vp)
 
 void DrawSketchHandler::deactivate()
 {
+    pointInference.clear();
+    pointAlignment = {0., 0., {}, {}};
+    ViewProviderSketchDrawSketchHandlerAttorney::drawInferenceGuides(*sketchgui, {});
+
     // Some tools (bspline for instance) may get exited while a transaction is still opened.
     // Exiting should abort any opened transaction.
     // The following recompute is needed else we have acces violation because preselection still
@@ -1241,6 +1254,105 @@ void DrawSketchHandler::abortCommand()
     Gui::Command::abortCommand(currentTransactionID);
 }
 
+Base::Vector2d DrawSketchHandler::inferPointPosition(const Base::Vector2d& position)
+{
+    pointAlignment = {position.x, position.y, {}, {}};
+    ViewProviderSketchDrawSketchHandlerAttorney::drawInferenceGuides(*sketchgui, {});
+    const auto preferences = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/Sketcher"
+    );
+    if (!supportsPointInference() || !sketchgui->Autoconstraints.getValue()
+        || !preferences->GetBool("PointInference", true)) {
+        pointInference.clear();
+        return position;
+    }
+    if (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) {
+        return position;
+    }
+
+    auto* sketch = getSketchObject();
+    pointInference.refresh([&](auto& reference) {
+        try {
+            const auto point = sketch->getPoint(
+                reference.geometry,
+                static_cast<Sketcher::PointPos>(reference.position)
+            );
+            reference.x = point.x;
+            reference.y = point.y;
+            return true;
+        }
+        catch (const Base::Exception&) {
+            return false;
+        }
+    });
+    const auto preselection = getPreselectionData();
+    if (preselection.posId != Sketcher::PointPos::none) {
+        const auto point = sketch->getPoint(preselection.geoId, preselection.posId);
+        pointInference.remember(
+            {preselection.geoId, static_cast<int>(preselection.posId), point.x, point.y}
+        );
+        return position;  // A directly picked vertex always wins over inference.
+    }
+    if (preselection.geoId != Sketcher::GeoEnum::GeoUndef
+        || (QGuiApplication::keyboardModifiers() & Qt::ControlModifier)) {
+        return position;  // Preserve direct edge/axis snaps and explicit angle snapping.
+    }
+
+    auto* view = dynamic_cast<Gui::View3DInventor*>(Gui::Application::Instance->activeView());
+    if (!view) {
+        return position;
+    }
+    auto* viewer = view->getViewer();
+    const auto height = std::max<int>(
+        1,
+        viewer->getSoRenderManager()->getViewportRegion().getViewportSizePixels()[1]
+    );
+    const auto viewPreferences = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/View"
+    );
+    const double radius = std::max(1., viewPreferences->GetFloat("PickRadius", 5.));
+    const double tolerance = sketchgui->getScaleFactor() * 30. * radius
+        * viewer->getGLWidget()->devicePixelRatioF() / height;
+    pointAlignment = pointInference.align(position.x, position.y, tolerance);
+    return {pointAlignment.x, pointAlignment.y};
+}
+
+void DrawSketchHandler::seekPointInferenceConstraints(
+    std::vector<AutoConstraint>& constraints,
+    const Base::Vector2d& position,
+    const Base::Vector2d& direction
+)
+{
+    std::vector<Base::Vector2d> guides;
+    if (!supportsPointInference() || (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier)
+        || std::any_of(constraints.begin(), constraints.end(), [](const auto& constraint) {
+               return constraint.Type != Sketcher::Horizontal
+                   && constraint.Type != Sketcher::Vertical;
+           })) {
+        ViewProviderSketchDrawSketchHandlerAttorney::drawInferenceGuides(*sketchgui, guides);
+        return;
+    }
+    const auto add = [&](const auto& reference, Sketcher::ConstraintType type) {
+        if (!reference) {
+            return;
+        }
+        const Base::Vector2d anchor(reference->x, reference->y);
+        if ((direction.Length() > 1e-8 && (position - direction - anchor).Length() < 1e-7)
+            || (type == Sketcher::Horizontal && std::abs(position.y - anchor.y) > 1e-7)
+            || (type == Sketcher::Vertical && std::abs(position.x - anchor.x) > 1e-7)) {
+            return;  // Do not duplicate line alignment or override explicit widget values.
+        }
+        constraints.push_back(
+            {type, reference->geometry, static_cast<Sketcher::PointPos>(reference->position), true}
+        );
+        guides.push_back(anchor);
+        guides.push_back(position);
+    };
+    add(pointAlignment.horizontal, Sketcher::Horizontal);
+    add(pointAlignment.vertical, Sketcher::Vertical);
+    ViewProviderSketchDrawSketchHandlerAttorney::drawInferenceGuides(*sketchgui, guides);
+}
+
 int DrawSketchHandler::seekAutoConstraint(
     std::vector<AutoConstraint>& suggestedConstraints,
     const Base::Vector2d& Pos,
@@ -1255,6 +1367,7 @@ int DrawSketchHandler::seekAutoConstraint(
     parallelPerpendicularActiveHintLine = -1;
 
     if (!sketchgui->Autoconstraints.getValue()) {
+        ViewProviderSketchDrawSketchHandlerAttorney::drawInferenceGuides(*sketchgui, {});
         return 0;  // If Autoconstraints property is not set quit
     }
 
@@ -1292,6 +1405,9 @@ int DrawSketchHandler::seekAutoConstraint(
         }
     }
 
+    if (type != AutoConstraint::CURVE) {
+        seekPointInferenceConstraints(suggestedConstraints, Pos, Dir);
+    }
     return suggestedConstraints.size();
 }
 
@@ -1393,7 +1509,18 @@ bool DrawSketchHandler::generateOneAutoConstraintFromSuggestion(
         case Sketcher::Vertical: {
             auto c = std::make_unique<Sketcher::Constraint>();
             c->Type = ac.Type;
-            c->First = (geoId2 != Sketcher::GeoEnum::GeoUndef ? geoId2 : geoId1);
+            if (ac.PointAlignment) {
+                if (posId1 == Sketcher::PointPos::none) {
+                    return true;
+                }
+                c->First = geoId1;
+                c->FirstPos = posId1;
+                c->Second = geoId2;
+                c->SecondPos = posId2;
+            }
+            else {
+                c->First = (geoId2 != Sketcher::GeoEnum::GeoUndef ? geoId2 : geoId1);
+            }
             autoConstraints.push_back(std::move(c));
         } break;
         case Sketcher::Perpendicular: {
@@ -1617,6 +1744,28 @@ void DrawSketchHandler::createAutoConstraints(
     for (auto& cstr : autoConstrs) {
         int geoId2 = cstr.GeoId;
 
+        if (cstr.PointAlignment) {
+            if (posId1 == Sketcher::PointPos::none) {
+                continue;
+            }
+            // Legacy handlers (notably Polyline) add suggestions directly.
+            // Diagnose this optional inference first, so an existing line
+            // alignment or fixed endpoint never introduces redundancy.
+            Sketcher::Constraint candidate;
+            candidate.Type = cstr.Type;
+            candidate.First = geoId1;
+            candidate.FirstPos = posId1;
+            candidate.Second = geoId2;
+            candidate.SecondPos = cstr.PosId;
+            auto* sketch = getSketchObject();
+            sketch->diagnoseAdditionalConstraints({&candidate});
+            const bool rejected = sketch->getLastHasRedundancies() || sketch->getLastHasConflicts();
+            sketch->solve();  // Restore diagnostics for the actual document.
+            if (rejected) {
+                continue;
+            }
+        }
+
         switch (cstr.Type) {
             case Sketcher::Coincident: {
                 if (posId1 == Sketcher::PointPos::none) {
@@ -1665,6 +1814,19 @@ void DrawSketchHandler::createAutoConstraints(
                 // case the caller as to set geoId2, then it will be used as target instead of
                 // geoId2
             case Sketcher::Horizontal: {
+                if (cstr.PointAlignment) {
+                    if (posId1 != Sketcher::PointPos::none) {
+                        Gui::cmdAppObjectArgs(
+                            sketchgui->getObject(),
+                            "addConstraint(Sketcher.Constraint('Horizontal',%d,%d,%d,%d)) ",
+                            geoId1,
+                            static_cast<int>(posId1),
+                            geoId2,
+                            static_cast<int>(cstr.PosId)
+                        );
+                    }
+                    break;
+                }
                 Gui::cmdAppObjectArgs(
                     sketchgui->getObject(),
                     "addConstraint(Sketcher.Constraint('Horizontal',%d)) ",
@@ -1672,6 +1834,19 @@ void DrawSketchHandler::createAutoConstraints(
                 );
             } break;
             case Sketcher::Vertical: {
+                if (cstr.PointAlignment) {
+                    if (posId1 != Sketcher::PointPos::none) {
+                        Gui::cmdAppObjectArgs(
+                            sketchgui->getObject(),
+                            "addConstraint(Sketcher.Constraint('Vertical',%d,%d,%d,%d)) ",
+                            geoId1,
+                            static_cast<int>(posId1),
+                            geoId2,
+                            static_cast<int>(cstr.PosId)
+                        );
+                    }
+                    break;
+                }
                 Gui::cmdAppObjectArgs(
                     sketchgui->getObject(),
                     "addConstraint(Sketcher.Constraint('Vertical',%d)) ",
@@ -2069,6 +2244,7 @@ void DrawSketchHandler::onHoverTimeout()
 
 void DrawSketchHandler::clearEdit() const
 {
+    ViewProviderSketchDrawSketchHandlerAttorney::drawInferenceGuides(*sketchgui, {});
     drawEdit(std::vector<Base::Vector2d>());
 }
 

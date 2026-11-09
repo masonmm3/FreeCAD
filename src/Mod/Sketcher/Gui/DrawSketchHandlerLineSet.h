@@ -77,6 +77,11 @@ public:
 
     ~DrawSketchHandlerLineSet() override = default;
 
+    bool supportsPointInference() const override
+    {
+        return SegmentMode == SEGMENT_MODE_Line && TransitionMode == TRANSITION_MODE_Free;
+    }
+
     /// mode table
     enum SELECT_MODE
     {

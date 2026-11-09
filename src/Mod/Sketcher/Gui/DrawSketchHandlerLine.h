@@ -94,6 +94,11 @@ public:
         , capturedDirection(0.0, 0.0) {};
     ~DrawSketchHandlerLine() override = default;
 
+    bool supportsPointInference() const override
+    {
+        return true;
+    }
+
 private:
     void updateDataAndDrawToPosition(Base::Vector2d onSketchPos) override
     {

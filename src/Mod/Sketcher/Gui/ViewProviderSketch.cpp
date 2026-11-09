@@ -1322,7 +1322,7 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                     return done;
                 }
                 case STATUS_SKETCH_UseHandler: {
-                    Base::Vector2d snappedPos = snapHandle->compute();
+                    Base::Vector2d snappedPos = sketchHandler->inferPointPosition(snapHandle->compute());
                     return sketchHandler->pressButton(snappedPos);
                 }
                 default:
@@ -1910,7 +1910,17 @@ bool ViewProviderSketch::mouseMove(const SbVec2s& cursorPos, Gui::View3DInventor
             }
             return true;
         case STATUS_SKETCH_UseHandler:
-            sketchHandler->mouseMove(*snapHandle);
+            if (sketchHandler->supportsPointInference()) {
+                SnapManager::SnapHandle inferred(
+                    nullptr,
+                    sketchHandler->inferPointPosition(snapHandle->compute())
+                );
+                sketchHandler->mouseMove(inferred);
+            }
+            else {
+                sketchHandler->inferPointPosition(snapHandle->cursorPos);
+                sketchHandler->mouseMove(*snapHandle);
+            }
             if (preselectChanged) {
                 editCoinManager->drawConstraintIcons();
                 sketchHandler->applyCursor();
@@ -3862,6 +3872,11 @@ bool ViewProviderSketch::isLineExtensionAutoConstraintHintVisible(
     }
 
     return true;
+}
+
+void ViewProviderSketch::drawInferenceGuides(const std::vector<Base::Vector2d>& points)
+{
+    editCoinManager->drawInferenceGuides(points);
 }
 
 void ViewProviderSketch::drawEditMarkers(const std::vector<Base::Vector2d>& EditMarkers,
