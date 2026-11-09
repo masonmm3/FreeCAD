@@ -470,3 +470,20 @@ class TestRegionPad(unittest.TestCase):
         self.doc.recompute()
         self.valid(mirrored)
         self.assertAlmostEqual(mirrored.Shape.CenterOfMass.x, 0, places=5)
+
+    def test_defining_external_geometry_forms_a_persistent_region(self):
+        reference = self.sketch()
+        self.circle(reference)
+        radius = reference.addConstraint(Sketcher.Constraint('Radius', 0, 3))
+        self.doc.recompute()
+        sketch = self.sketch()
+        sketch.addExternal(reference.Name, 'Edge1')
+        sketch.setConstruction(-3, False)
+        pad = self.pad(sketch)
+        output = self.outputs(pad)[0]
+        keys = pad.ResultKeys
+        reference.setDatum(radius, 4)
+        self.doc.recompute()
+        self.valid(pad)
+        self.assertEqual(pad.ResultKeys, keys)
+        self.assertAlmostEqual(output.Shape.Volume, math.pi * 16 * 10, places=6)

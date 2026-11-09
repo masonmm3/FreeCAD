@@ -195,3 +195,33 @@ class TestRegionPadGui(unittest.TestCase):
         self.assertFalse(Gui.Control.activeDialog())
         for output in outputs:
             self.model.valid(output)
+
+    def test_viewport_regions_inside_existing_body(self):
+        body, base = self.model.base()
+        Gui.activeDocument().activeView().setActiveObject('pdbody', body)
+        sketch = self.model.sketch(body)
+        self.model.circle(sketch, x=5, y=5, r=2)
+        sketch.Placement.Base.z = 5
+        self.doc.recompute()
+        pad = self.start(sketch)
+        clear = [button for button in self.window.findChildren(QtWidgets.QPushButton)
+                 if button.isVisible() and button.text() == 'Clear'][0]
+        clear.click()
+        QtTest.QTest.qWait(250)
+        self.click(5, 5)
+        self.assertEqual(len(pad.Profile[1]), 1)
+        self.assertTrue(self.button(QtWidgets.QDialogButtonBox.Ok).isEnabled())
+
+    def test_pad_can_start_from_sketch_edit_mode(self):
+        sketch = self.model.sketch()
+        self.model.circle(sketch)
+        self.doc.recompute()
+        Gui.activateWorkbench('SketcherWorkbench')
+        Gui.activeDocument().setEdit(sketch.Name)
+        QtTest.QTest.qWait(150)
+        Gui.runCommand('PartDesign_Pad')
+        QtTest.QTest.qWait(350)
+        self.assertFalse(self.messages, self.messages)
+        pads = [obj for obj in self.doc.Objects if obj.TypeId == 'PartDesign::RegionPad']
+        self.assertEqual(len(pads), 1)
+        self.assertEqual(len(pads[0].Profile[1]), 1)

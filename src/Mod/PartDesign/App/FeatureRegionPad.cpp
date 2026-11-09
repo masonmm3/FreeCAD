@@ -13,6 +13,7 @@
 #include <Mod/Part/App/TopoShapeOpCode.h>
 #include <Mod/Sketcher/App/SketchObject.h>
 #include <Mod/Sketcher/App/GeometryFacade.h>
+#include <Mod/Sketcher/App/ExternalGeometryFacade.h>
 #include "Body.h"
 #include "FeatureRegionPad.h"
 #include "RegionPadPy.h"
@@ -69,8 +70,19 @@ std::string boundaryKey(const Part::TopoShape& face, const Sketcher::SketchObjec
     for (const auto& edge : face.getSubTopoShapes(TopAbs_EDGE)) {
         bool found = false;
         for (const auto geo : sketch->getCompleteGeometry()) {
-            if (Sketcher::GeometryFacade::getConstruction(geo)) {
-                continue;
+            std::ostringstream identity;
+            if (geo->hasExtension(Sketcher::ExternalGeometryExtension::getClassTypeId())) {
+                auto facade = Sketcher::ExternalGeometryFacade::getFacade(geo);
+                if (!facade->testFlag(Sketcher::ExternalGeometryExtension::Defining)) {
+                    continue;
+                }
+                identity << "external:" << facade->getRef() << ':' << facade->getId();
+            }
+            else {
+                if (Sketcher::GeometryFacade::getConstruction(geo)) {
+                    continue;
+                }
+                identity << Sketcher::GeometryFacade::getId(geo);
             }
             Part::TopoShape curve(geo->toShape());
             curve.transformShape(sketch->globalPlacement().toMatrix(), false);
@@ -82,8 +94,7 @@ std::string boundaryKey(const Part::TopoShape& face, const Sketcher::SketchObjec
             }
             if (std::abs(length.Mass()) > 1e-8) {
                 std::ostringstream stream;
-                stream << Sketcher::GeometryFacade::getId(geo) << ':'
-                       << edge.getShape().Orientation();
+                stream << identity.str() << ':' << edge.getShape().Orientation();
                 edges.push_back(stream.str());
                 found = true;
             }
