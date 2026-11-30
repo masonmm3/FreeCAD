@@ -3,6 +3,9 @@
 Pad now lets you select enclosed sketch regions and choose **New Part**, **Add**,
 **Remove**, or **Intersect**.
 The existing Pad command/shortcut opens this workflow for sketch inputs.
+The Pocket command/shortcut opens the same workflow as **Remove**, targeting the
+active Body (or the sketch's Body) and cutting 5 mm into it. Planar faces and other
+non-sketch profiles still use the classic Pad and Pocket dialogs.
 
 1. Select a sketch and invoke Pad, or invoke Pad and choose its source sketch.
 2. Choose the operation. Add, Remove, and Intersect require one target part.

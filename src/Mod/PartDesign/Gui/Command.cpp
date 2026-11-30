@@ -1344,7 +1344,24 @@ void CmdPartDesignPocket::activated(int iMsg)
 {
     Q_UNUSED(iMsg);
 
-    prepareProfileBased(this, "Pocket", 5.0);
+    // Same routing as Pad: sketches open the region editor as a Remove operation,
+    // other profiles (planar faces, etc.) keep the legacy Pocket.
+    const auto selected = getSelection().getSelectionEx();
+    bool legacy = false;
+    for (const auto& item : selected) {
+        if (!item.getObject()->isDerivedFrom<Sketcher::SketchObject>()) {
+            legacy = true;
+        }
+    }
+    if (legacy) {
+        prepareProfileBased(this, "Pocket", 5.0);
+    }
+    else {
+        doCommand(
+            Gui::Command::Gui,
+            "import PartDesign.RegionPad; PartDesign.RegionPad.start('Remove')"
+        );
+    }
 }
 
 bool CmdPartDesignPocket::isActive()

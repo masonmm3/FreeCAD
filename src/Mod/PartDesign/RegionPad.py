@@ -65,8 +65,21 @@ def _even_odd(names, faces):
     return chosen
 
 
-def start():
-    """Open Pad without requiring an active Body; retain planar-face legacy Pad."""
+def _target_tip(body):
+    if body is None or not body.isDerivedFrom("PartDesign::Body"):
+        return None
+    tip = body.Tip
+    if tip is None or not tip.Shape.Solids:
+        return None
+    return tip
+
+
+def start(operation=None):
+    """Open the region Pad editor without requiring an active Body.
+
+    ``operation="Remove"`` is the Pocket entry point: it targets the active
+    Body (or the sketch's Body) and starts with Pocket's 5 mm cut into the part.
+    """
     from PySide import QtWidgets
     import FreeCADGui as Gui
     doc = App.ActiveDocument
@@ -102,11 +115,18 @@ def start():
             chosen = regions(source, whole_profile=True)
         chosen = [name for name in chosen if name in all_names]
         pad = doc.addObject("PartDesign::RegionPad", "RegionPad")
-        pad.Label = "Pad"
+        pad.Label = "Pocket" if operation == "Remove" else "Pad"
         pad.Profile = (source, chosen)
         body = source.getParentGeoFeatureGroup()
         active = Gui.activeDocument().activeView().getActiveObject('pdbody')
-        if body is active and body is not None and body.isDerivedFrom("PartDesign::Body") and body.Tip is not None and body.Tip.Shape.Solids:
+        if operation == "Remove":
+            pad.Operation = "Remove"
+            pad.Length = 5
+            pad.Reversed = True
+            target = _target_tip(active) or _target_tip(body)
+            if target is not None:
+                pad.BaseFeature = target
+        elif body is active and _target_tip(body) is not None:
             pad.Operation = "Add"
             pad.BaseFeature = body.Tip
         pad.Visibility = False

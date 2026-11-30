@@ -181,6 +181,42 @@ class TestRegionPadGui(unittest.TestCase):
         self.assertEqual(body.Tip.TypeId, 'PartDesign::RegionPadResult')
         self.assertAlmostEqual(body.Shape.Volume, 500 - 4 * math.pi * 5, places=5)  # through the 5 mm part
 
+    def test_pocket_command_opens_region_remove_on_active_body(self):
+        body, base = self.model.base()
+        Gui.activeDocument().activeView().setActiveObject('pdbody', body)
+        sketch = self.model.sketch(body)
+        self.model.circle(sketch, x=5, y=5, r=2)
+        sketch.Placement.Base.z = 5
+        self.doc.recompute()
+        Gui.Selection.clearSelection()
+        Gui.Selection.addSelection(sketch)
+        Gui.runCommand('PartDesign_Pocket')
+        Gui.updateGui()
+        QtTest.QTest.qWait(400)
+        self.assertFalse(self.messages, self.messages)
+        pad = [obj for obj in self.doc.Objects if obj.TypeId == 'PartDesign::RegionPad'][0]
+        self.assertEqual(pad.Operation, 'Remove')
+        self.assertEqual(pad.BaseFeature, base)
+        self.assertEqual(self.widget(QtWidgets.QComboBox, 'regionPadOperation').currentIndex(), 2)
+        self.assertTrue(self.button(QtWidgets.QDialogButtonBox.Ok).isEnabled(), pad.getStatusString())
+        self.button(QtWidgets.QDialogButtonBox.Ok).click()
+        QtTest.QTest.qWait(200)
+        self.assertFalse(self.messages, self.messages)
+        self.assertAlmostEqual(body.Shape.Volume, 500 - 4 * math.pi * 5, places=5)
+
+    def test_pocket_on_planar_face_keeps_legacy_pocket(self):
+        body, base = self.model.base()
+        Gui.activeDocument().activeView().setActiveObject('pdbody', body)
+        face = next(i for i, f in enumerate(base.Shape.Faces, 1)
+                    if abs(f.CenterOfMass.z - 5) < 1e-9 and abs(f.normalAt(0, 0).z - 1) < 1e-9)
+        Gui.Selection.clearSelection()
+        Gui.Selection.addSelection(self.doc.Name, base.Name, 'Face%d' % face)
+        Gui.runCommand('PartDesign_Pocket')
+        Gui.updateGui()
+        QtTest.QTest.qWait(400)
+        self.assertTrue(any(obj.TypeId == 'PartDesign::Pocket' for obj in self.doc.Objects))
+        self.assertFalse(any(obj.TypeId == 'PartDesign::RegionPad' for obj in self.doc.Objects))
+
     def test_invalid_selection_disables_accept_and_clears_preview(self):
         sketch = self.model.sketch()
         self.model.circle(sketch)
