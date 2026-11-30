@@ -1,4 +1,4 @@
-# Region-based Pad (Inference build 1.1.4.3)
+# Region-based Pad (Inference build 1.1.4.4)
 
 Pad now lets you select enclosed sketch regions and choose **New Part** or **Add**.
 The existing Pad command/shortcut opens this workflow for sketch inputs.
@@ -56,7 +56,7 @@ solids with another CAD installation.
 
 ## Installing the update
 
-Close FreeCAD Inference, run `FreeCAD-Inference-1.1.4.3-Windows-x64-Setup.exe`,
+Close FreeCAD Inference, run `FreeCAD-Inference-1.1.4.4-Windows-x64-Setup.exe`,
 and keep the existing Inference installation folder to update it. The application
 and runtime are replaced; FreeCAD 1.1 user settings, macros, and user addons remain
 in their existing per-user locations. The installer keeps the separate Inference
@@ -64,6 +64,12 @@ shortcut and uninstall identity and rejects overwriting an unrelated FreeCAD
 installation. It is an unsigned local custom build.
 
 ## Implementation and verification
+
+Version 1.1.4.4 makes the whole-sketch default work for sketches away from the
+origin, with overlapping outlines, and with outlines that share edges. Region
+clicks resolve against the sketch plane, so a sketch on a part face is reliably
+pickable. Hovered-point inference also works in the Point, Circle, Arc, Polygon
+and Slot tools.
 
 Version 1.1.4.3 fixes missing enclosed regions when outer tab/frame edges share
 branched corners or repeated edges. It recovers omitted bounded faces with a

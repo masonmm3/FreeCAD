@@ -121,7 +121,7 @@ def main():
     shutil.copy2(repo / 'docs/RegionPad.md', stage / 'RegionPad.md')
     commit = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
     (stage / 'README.txt').write_text(
-        'FreeCAD Inference 1.1.4.3 (custom Windows x64 build)\n\n'
+        'FreeCAD Inference 1.1.4.4 (custom Windows x64 build)\n\n'
         'Includes Sketcher, Part, Part Design, Import, Material, Measure and Start.\n'
         'See SketcherPointInference.md for the hover-point drawing behavior.\n'
         'See RegionPad.md for region selection and New Part/Add in Pad.\n'
