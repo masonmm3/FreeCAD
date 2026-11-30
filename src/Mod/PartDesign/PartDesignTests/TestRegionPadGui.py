@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Real Qt task-panel and viewport tests for the Pad command."""
 import os
+import math
 import unittest
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -157,6 +158,28 @@ class TestRegionPadGui(unittest.TestCase):
         QtTest.QTest.qWait(200)
         self.assertFalse(self.messages, self.messages)
         self.assertEqual(body.Tip, base)
+
+    def test_remove_from_active_body_through_task_panel(self):
+        body, base = self.model.base()
+        Gui.activeDocument().activeView().setActiveObject('pdbody', body)
+        sketch = self.model.sketch(body)
+        self.model.circle(sketch, x=5, y=5, r=2)
+        sketch.Placement.Base.z = 5
+        self.doc.recompute()
+        pad = self.start(sketch)
+        combo = self.widget(QtWidgets.QComboBox, 'regionPadOperation')
+        self.assertEqual(combo.count(), 4)
+        combo.setCurrentIndex(2)
+        self.widget(QtWidgets.QCheckBox, 'checkBoxReversed').setChecked(True)
+        QtTest.QTest.qWait(400)
+        self.assertEqual(pad.Operation, 'Remove')
+        self.assertEqual(pad.BaseFeature, base)
+        self.assertTrue(self.button(QtWidgets.QDialogButtonBox.Ok).isEnabled(), pad.getStatusString())
+        self.button(QtWidgets.QDialogButtonBox.Ok).click()
+        QtTest.QTest.qWait(200)
+        self.assertFalse(self.messages, self.messages)
+        self.assertEqual(body.Tip.TypeId, 'PartDesign::RegionPadResult')
+        self.assertAlmostEqual(body.Shape.Volume, 500 - 4 * math.pi * 5, places=5)  # through the 5 mm part
 
     def test_invalid_selection_disables_accept_and_clears_preview(self):
         sketch = self.model.sketch()

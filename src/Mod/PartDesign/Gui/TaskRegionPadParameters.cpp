@@ -48,7 +48,7 @@ TaskRegionPadParameters::TaskRegionPadParameters(ViewProvider* view, TaskPadPara
     auto form = new QFormLayout;
     operation = new QComboBox;
     operation->setObjectName(QStringLiteral("regionPadOperation"));
-    operation->addItems({tr("New Part"), tr("Add")});
+    operation->addItems({tr("New Part"), tr("Add"), tr("Remove"), tr("Intersect")});
     operation->setCurrentIndex(pad->Operation.getValue());
     form->addRow(tr("Operation"), operation);
     source = new QComboBox;
@@ -165,9 +165,9 @@ TaskRegionPadParameters::TaskRegionPadParameters(ViewProvider* view, TaskPadPara
         }
     });
     attachSelection();
-    target->setEnabled(pad->Operation.getValue() == 1);
-    target->setVisible(pad->Operation.getValue() == 1);
-    targetLabel->setVisible(pad->Operation.getValue() == 1);
+    target->setEnabled(pad->Operation.getValue() >= 1);
+    target->setVisible(pad->Operation.getValue() >= 1);
+    targetLabel->setVisible(pad->Operation.getValue() >= 1);
     refreshRegions();
     pick->setChecked(true);
     refresh->start();
@@ -220,12 +220,12 @@ void TaskRegionPadParameters::changeOperation()
 {
     auto pad = getObject<PartDesign::RegionPad>();
     pad->Operation.setValue(static_cast<long>(operation->currentIndex()));
-    target->setEnabled(operation->currentIndex() == 1);
-    target->setVisible(operation->currentIndex() == 1);
-    targetLabel->setVisible(operation->currentIndex() == 1);
+    target->setEnabled(operation->currentIndex() >= 1);
+    target->setVisible(operation->currentIndex() >= 1);
+    targetLabel->setVisible(operation->currentIndex() >= 1);
     auto name = target->currentData().toString().toUtf8();
     pad->BaseFeature.setValue(
-        operation->currentIndex() == 1 ? getAppDocument()->getObject(name) : nullptr
+        operation->currentIndex() >= 1 ? getAppDocument()->getObject(name) : nullptr
     );
     refresh->start();
 }
@@ -517,6 +517,12 @@ void TaskRegionPadParameters::showStatus()
     }
     else if (pad->Operation.getValue() == 1) {
         status->setText(tr("Adds material to the selected target part."));
+    }
+    else if (pad->Operation.getValue() == 2) {
+        status->setText(tr("Removes material from the selected target part."));
+    }
+    else if (pad->Operation.getValue() == 3) {
+        status->setText(tr("Keeps only the target material inside the extrusion."));
     }
     else {
         status->setText(tr("%1 new part(s)").arg(pad->ResultKeys.getSize()));

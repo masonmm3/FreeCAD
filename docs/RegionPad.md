@@ -1,10 +1,11 @@
 # Region-based Pad (Inference build 1.1.4.4)
 
-Pad now lets you select enclosed sketch regions and choose **New Part** or **Add**.
+Pad now lets you select enclosed sketch regions and choose **New Part**, **Add**,
+**Remove**, or **Intersect**.
 The existing Pad command/shortcut opens this workflow for sketch inputs.
 
 1. Select a sketch and invoke Pad, or invoke Pad and choose its source sketch.
-2. Choose New Part or Add. Add requires one target part.
+2. Choose the operation. Add, Remove, and Intersect require one target part.
 3. Use **Picking regions** to toggle enclosed areas in the viewport. Click several
    areas without Ctrl. The list supports Remove and Clear.
    Clicks resolve against the sketch plane, so regions of a sketch drawn on a part
@@ -25,6 +26,13 @@ the sketch belongs to the active Body and that Body already contains material.
 New Part creates an independent Body for each connected solid. Adjacent selected
 regions that form one solid become one part. Contact with an existing part does
 not merge it. Add fuses only with the chosen target and rejects detached material.
+Remove cuts the extrusion from the target; Intersect keeps only the part of the
+target inside the extrusion. Both are rejected when they would leave the target
+unchanged, delete it entirely, or split it into separate pieces. Use **Reversed**
+to extrude into a part from a sketch on its face. Switching a committed operation
+between Add, Remove, and Intersect keeps its result feature and downstream history.
+Patterns and mirrors replay a Remove result as a cut; an Intersect result has no
+tool shape and cannot be patterned.
 The source sketch remains in its original container.
 
 Double-click a result's Pad feature, use its Edit shared Pad action, or edit the

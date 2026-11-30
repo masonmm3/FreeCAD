@@ -26,7 +26,19 @@ PROPERTY_SOURCE(PartDesign::RegionPadResult, PartDesign::FeatureAddSub)
 
 namespace
 {
-const char* operations[] = {"New Part", "Add", nullptr};
+// Appended values only: saved documents store the index.
+const char* operations[] = {"New Part", "Add", "Remove", "Intersect", nullptr};
+enum OperationIndex : long
+{
+    NewPart = 0,
+    AddOp = 1,
+    RemoveOp = 2,
+    IntersectOp = 3
+};
+// Output key of the single result inside an existing target Body. Kept as "Add"
+// for every target operation so documents saved before Remove/Intersect existed,
+// and operation switches between them, keep their result feature.
+const char* targetKey = "Add";
 
 void toWorld(Part::TopoShape& shape, const App::DocumentObject* obj)
 {
@@ -250,7 +262,7 @@ void RegionPad::onDocumentRestored()
 
 Part::Feature* RegionPad::getBaseObject(bool silent) const
 {
-    return Operation.getValue() == 1 ? Feature::getBaseObject(silent) : nullptr;
+    return Operation.getValue() >= AddOp ? Feature::getBaseObject(silent) : nullptr;
 }
 
 Part::TopoShape RegionPad::getBaseTopoShape(bool silent) const
@@ -380,8 +392,14 @@ App::DocumentObjectExecReturn* RegionPad::execute()
         if (RegionSignatures.getValues().empty()) {
             RegionSignatures.setValues(signatures);
         }
+        const long operation = Operation.getValue();
+        // The producer keeps Pad semantics for every operation: native extrusion
+        // code negates reference-axis directions for subtractive features (the
+        // Pocket convention), which would flip Remove once the panel writes its
+        // direction reference. Only the result feature is subtractive.
+        addSubType = Additive;
         double oldVolume = 0;
-        if (Operation.getValue() == 1) {
+        if (operation >= AddOp) {
             auto base = getBaseObject();
             if (!Body::findBodyOf(base) || isInInListRecursive(base)) {
                 throw Base::ValueError(
@@ -399,24 +417,62 @@ App::DocumentObjectExecReturn* RegionPad::execute()
         ) {
             throw Base::ValueError("New Part needs an explicit up-to face/shape or a dimension.");
         }
-        auto ret = buildExtrusion(ExtrudeOption::MakeFace | ExtrudeOption::MakeFuse);
+        // Add reuses the native fuse. Remove and Intersect keep every solid of the
+        // boolean so a split or empty result is reported instead of being reduced
+        // to one solid.
+        auto options = ExtrudeOptions(ExtrudeOption::MakeFace);
+        if (operation <= AddOp) {
+            options |= ExtrudeOption::MakeFuse;
+        }
+        auto ret = buildExtrusion(options);
         if (ret != App::DocumentObject::StdReturn) {
             Shape.setValue(TopoShape());
             ResultKeys.setValues(std::vector<std::string> {});
             return ret;
         }
+        if (operation >= RemoveOp) {
+            TopoShape combined(0, getDocument()->getStringHasher());
+            combined.makeElementBoolean(
+                operation == RemoveOp ? Part::OpCodes::Cut : Part::OpCodes::Common,
+                // Same feature-local frame the native fuse uses for Add.
+                {getBaseTopoShape().moved(getLocation().Inverted()), AddSubShape.getShape()},
+                nullptr,
+                FuzzyTolerance.getValue()
+            );
+            combined = refineShapeIfActive(combined);
+            Shape.setValue(combined);
+        }
         const auto& result = Shape.getShape();
         auto solids = result.getSubTopoShapes(TopAbs_SOLID);
+        const double tolerance = std::max(1e-7, oldVolume * 1e-10);
+        if (operation == RemoveOp && solids.empty()) {
+            throw Base::ValueError("Remove would delete the whole target part.");
+        }
+        if (operation == IntersectOp && solids.empty()) {
+            throw Base::ValueError("The extrusion does not overlap the target part.");
+        }
         if (solids.empty() || !result.isValid()) {
             throw Base::ValueError("Selected regions did not produce valid solid parts.");
         }
         std::vector<std::string> keys;
-        if (Operation.getValue() == 1) {
-            if (solids.size() != 1
-                || measure(result, true) <= oldVolume + std::max(1e-7, oldVolume * 1e-10)) {
+        if (operation >= AddOp) {
+            const double volume = measure(result, true);
+            if (operation == AddOp
+                && (solids.size() != 1 || volume <= oldVolume + tolerance)) {
                 throw Base::ValueError("Add must add material to one connected target part. Use New Part for a detached result.");
             }
-            keys.push_back("Add");
+            if (operation == RemoveOp && volume >= oldVolume - tolerance) {
+                throw Base::ValueError("Remove must cut material from the target part.");
+            }
+            if (operation == IntersectOp && volume >= oldVolume - tolerance) {
+                throw Base::ValueError("Intersect keeps the whole target part; choose regions that trim it.");
+            }
+            if (solids.size() != 1) {
+                throw Base::ValueError(
+                    "The result splits the target into separate pieces. Use separate operations or New Part."
+                );
+            }
+            keys.push_back(targetKey);
         }
         else {
             for (const auto& solid : solids) {
@@ -480,7 +536,7 @@ std::vector<App::DocumentObject*> RegionPad::updateParts()
         }
     }
     auto wanted = ResultKeys.getValues();
-    auto target = Operation.getValue() == 1 ? Body::findBodyOf(getBaseObject()) : nullptr;
+    auto target = Operation.getValue() >= AddOp ? Body::findBodyOf(getBaseObject()) : nullptr;
     for (const auto& entry : existing) {
         auto result = entry.second;
         auto body = Body::findBodyOf(result);
@@ -493,7 +549,7 @@ std::vector<App::DocumentObject*> RegionPad::updateParts()
                 throw Base::ValueError("An output has downstream dependencies. Remove or reassign them before changing parts.");
             }
         }
-        if (body && entry.first != "Add") {
+        if (body && entry.first != targetKey) {
             for (auto member : body->Group.getValues()) {
                 if (member != result) {
                     throw Base::ValueError("An output Body contains other features. Preserve them before changing parts.");
@@ -522,7 +578,7 @@ std::vector<App::DocumentObject*> RegionPad::updateParts()
                 body->removeObject(result);
             }
             doc->removeObject(result->getNameInDocument());
-            if (body && body != target && it->first != "Add" && body->Group.getValues().empty()) {
+            if (body && body != target && it->first != targetKey && body->Group.getValues().empty()) {
                 doc->removeObject(bodyName.c_str());
             }
             it = existing.erase(it);
@@ -595,20 +651,28 @@ App::DocumentObjectExecReturn* RegionPadResult::execute()
         TopAbs_SOLID,
         static_cast<int>(it - keys.begin()) + 1
     );
-    auto tool = source->Operation.getValue() == 1
-        ? source->AddSubShape.getShape().moved(source->getLocation())
-        : shape;
-    if (auto body = getFeatureBody(); body && source->Operation.getValue() == 1) {
+    const long operation = source->Operation.getValue();
+    // Patterns and mirrors replay AddSubShape as an additive or subtractive tool.
+    // Intersect has no such tool, so it exposes none rather than a wrong one.
+    addSubType = operation == RemoveOp ? Subtractive : Additive;
+    auto tool = operation == IntersectOp ? TopoShape()
+        : operation >= AddOp             ? source->AddSubShape.getShape().moved(source->getLocation())
+                                         : shape;
+    if (auto body = getFeatureBody(); body && operation >= AddOp) {
         auto inverse = body->globalPlacement().inverse().toMatrix();
         shape.transformShape(inverse, false);
-        tool.transformShape(inverse, false);
+        if (!tool.isNull()) {
+            tool.transformShape(inverse, false);
+        }
     }
     Base::Placement placement;
     placement.fromMatrix(shape.getTransform());
     Placement.setValue(placement);
     // Native patterns transform additive tools by the feature placement, so
     // AddSubShape must be in the feature's local coordinate system.
-    tool.transformShape(placement.inverse().toMatrix(), false);
+    if (!tool.isNull()) {
+        tool.transformShape(placement.inverse().toMatrix(), false);
+    }
     Shape.setValue(shape);
     AddSubShape.setValue(tool);
     return App::DocumentObject::StdReturn;

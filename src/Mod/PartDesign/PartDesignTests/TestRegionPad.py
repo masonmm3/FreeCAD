@@ -562,3 +562,108 @@ class TestRegionPad(unittest.TestCase):
         pad = self.pad(sketch, names)
         self.valid(pad)
         self.assertAlmostEqual(pad.Shape.Volume, (400 - math.pi * 36 + math.pi * 4) * 10, places=5)
+
+    def target_pad(self, operation, sketch, base, length=3, reversed=True):
+        pad = self.pad(sketch, length=length)
+        pad.Operation = operation
+        pad.BaseFeature = base
+        pad.Reversed = reversed
+        self.doc.recompute()
+        return pad
+
+    def test_remove_cuts_only_target(self):
+        body, base = self.base()
+        other, other_base = self.base()
+        sketch = self.sketch()
+        self.circle(sketch, x=5, y=5, r=2)
+        sketch.Placement.Base.z = 5
+        pad = self.target_pad('Remove', sketch, base)
+        output = self.outputs(pad)[0]
+        self.assertEqual(body.Tip, output)
+        self.assertEqual(other.Tip, other_base)
+        self.assertAlmostEqual(output.Shape.Volume, 500 - 12 * math.pi, places=6)
+        self.assertAlmostEqual(other.Shape.Volume, 500)
+
+    def test_remove_inside_transformed_target_part(self):
+        part = self.doc.addObject('App::Part', 'Container')
+        body, base = self.base(part)
+        part.Placement.Base = App.Vector(100, 20, 30)
+        sketch = self.sketch(body)
+        self.circle(sketch, x=5, y=5, r=2)
+        sketch.Placement.Base.z = 5
+        pad = self.target_pad('Remove', sketch, base)
+        output = self.outputs(pad)[0]
+        self.assertAlmostEqual(output.Shape.Volume, 500 - 12 * math.pi, places=6)
+        self.assertAlmostEqual(output.Shape.BoundBox.ZMax, 5, places=6)
+        part.Placement.Base.x = 120
+        self.doc.recompute()
+        self.valid(output)
+        self.assertAlmostEqual(output.Shape.Volume, 500 - 12 * math.pi, places=6)
+
+    def test_remove_rejects_missing_or_detached_cut(self):
+        body, base = self.base()
+        sketch = self.sketch()
+        self.circle(sketch, x=30)
+        sketch.Placement.Base.z = 5
+        pad = self.target_pad('Remove', sketch, base)
+        self.assertTrue(pad.Shape.isNull())
+        self.assertIn('cut material', pad.getStatusString())
+        self.assertEqual(body.Tip, base)
+
+    def test_remove_rejects_split_target(self):
+        body, base = self.base()
+        sketch = self.sketch()
+        self.rectangle(sketch, -1, 4, 12, 2)  # a slot across the whole part
+        sketch.Placement.Base.z = 5
+        pad = self.target_pad('Remove', sketch, base, length=5)
+        self.assertTrue(pad.Shape.isNull())
+        self.assertIn('splits', pad.getStatusString())
+
+    def test_intersect_keeps_only_overlap(self):
+        body, base = self.base()
+        sketch = self.sketch()
+        self.circle(sketch, x=10, y=5, r=2)  # half of the circle lies over the part
+        pad = self.target_pad('Intersect', sketch, base, length=10, reversed=False)
+        output = self.outputs(pad)[0]
+        self.assertEqual(body.Tip, output)
+        self.assertAlmostEqual(output.Shape.Volume, 2 * math.pi * 5, places=6)
+
+    def test_intersect_rejects_no_overlap(self):
+        body, base = self.base()
+        sketch = self.sketch()
+        self.circle(sketch, x=30)
+        pad = self.target_pad('Intersect', sketch, base, length=10, reversed=False)
+        self.assertTrue(pad.Shape.isNull())
+        self.assertIn('overlap', pad.getStatusString())
+
+    def test_committed_add_can_switch_to_remove_keeping_result(self):
+        body, base = self.base()
+        sketch = self.sketch()
+        self.circle(sketch, x=5, y=5, r=2)
+        sketch.Placement.Base.z = 5
+        pad = self.target_pad('Add', sketch, base, reversed=False)
+        output = self.outputs(pad)[0]
+        pad.Operation = 'Remove'
+        pad.Reversed = True
+        self.doc.recompute()
+        self.assertFalse(pad.NeedsUpdate)
+        self.assertEqual(self.outputs(pad), [output])
+        self.assertAlmostEqual(output.Shape.Volume, 500 - 12 * math.pi, places=6)
+
+    def test_removed_result_patterns_as_a_cut(self):
+        body, base = self.base()
+        sketch = self.sketch()
+        self.circle(sketch, x=2.5, y=5, r=1)
+        sketch.Placement.Base.z = 5
+        pad = self.target_pad('Remove', sketch, base)
+        output = self.outputs(pad)[0]
+        axis = next(obj for obj in body.Origin.OriginFeatures if obj.Name.startswith('X_Axis'))
+        pattern = body.newObject('PartDesign::LinearPattern', 'Pattern')
+        pattern.Originals = [output]
+        pattern.Direction = (axis, [''])
+        pattern.Length = 5
+        pattern.Occurrences = 2
+        self.doc.recompute()
+        # A second hole at x=7.5; an additive tool would leave the volume unchanged.
+        self.valid(pattern)
+        self.assertAlmostEqual(pattern.Shape.Volume, 500 - 2 * 3 * math.pi, places=5)
