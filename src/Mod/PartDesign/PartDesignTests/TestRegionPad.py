@@ -528,3 +528,37 @@ class TestRegionPad(unittest.TestCase):
         self.valid(output)
         self.assertEqual(pad.ResultKeys, keys)
         self.assertAlmostEqual(output.Shape.Volume, (3600 - math.pi * 22**2) * 10, places=5)
+
+    def whole_profile(self, sketch):
+        import PartDesign.RegionPad
+        return PartDesign.RegionPad.regions(sketch, whole_profile=True)
+
+    def test_whole_profile_keeps_hole_when_outlines_share_edges(self):
+        sketch = self.sketch()
+        self.tabbed_plate(sketch)
+        names = self.whole_profile(sketch)
+        self.assertEqual(len(names), 5)  # band and four tabs; the inner square is a hole
+        pad = self.pad(sketch, names)
+        self.valid(pad)
+        self.assertAlmostEqual(pad.Shape.Volume, (1100 + 4 * 60) * 10, places=5)
+
+    def test_whole_profile_of_overlapping_outlines_fills_their_union(self):
+        sketch = self.sketch()
+        self.circle(sketch, r=5)
+        self.circle(sketch, x=6, r=5)
+        names = self.whole_profile(sketch)
+        self.assertEqual(len(names), 3)
+        pad = self.pad(sketch, names)
+        self.valid(pad)
+        lens = 2 * 25 * math.acos(0.6) - 3 * math.sqrt(64)
+        self.assertAlmostEqual(pad.Shape.Volume, (2 * math.pi * 25 - lens) * 10, places=5)
+
+    def test_whole_profile_keeps_island_inside_hole(self):
+        sketch = self.sketch()
+        self.rectangle(sketch, -10, -10, 20, 20)
+        self.circle(sketch, r=6)
+        self.circle(sketch, r=2)
+        names = self.whole_profile(sketch)
+        pad = self.pad(sketch, names)
+        self.valid(pad)
+        self.assertAlmostEqual(pad.Shape.Volume, (400 - math.pi * 36 + math.pi * 4) * 10, places=5)

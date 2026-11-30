@@ -6,6 +6,8 @@
 #include <sstream>
 #include <BRepGProp.hxx>
 #include <GProp_GProps.hxx>
+#include <Precision.hxx>
+#include <Base/BoundBox.h>
 #include <App/Document.h>
 #include <App/GeoFeature.h>
 #include <App/GeoFeatureGroupExtension.h>
@@ -64,37 +66,69 @@ std::string key(std::vector<std::string> names)
     return stream.str();
 }
 
-std::string boundaryKey(const Part::TopoShape& face, const Sketcher::SketchObject* sketch)
+struct SketchCurve
+{
+    std::string identity;
+    Part::TopoShape shape;
+    Base::BoundBox3d bounds;
+};
+
+// Region-defining sketch curves in world coordinates with their persistent
+// identities. Built once per recompute rather than once per region edge.
+std::vector<SketchCurve> regionCurves(const Sketcher::SketchObject* sketch)
+{
+    std::vector<SketchCurve> curves;
+    const auto placement = sketch->globalPlacement().toMatrix();
+    for (const auto geo : sketch->getCompleteGeometry()) {
+        std::ostringstream identity;
+        if (geo->hasExtension(Sketcher::ExternalGeometryExtension::getClassTypeId())) {
+            auto facade = Sketcher::ExternalGeometryFacade::getFacade(geo);
+            if (!facade->testFlag(Sketcher::ExternalGeometryExtension::Defining)) {
+                continue;
+            }
+            identity << "external:" << facade->getRef() << ':' << facade->getId();
+        }
+        else {
+            if (Sketcher::GeometryFacade::getConstruction(geo)) {
+                continue;
+            }
+            identity << Sketcher::GeometryFacade::getId(geo);
+        }
+        if (geo->is<Part::GeomPoint>()) {
+            continue;  // Points never bound a region.
+        }
+        Part::TopoShape curve(geo->toShape());
+        curve.transformShape(placement, false);
+        auto bounds = curve.getBoundBox();
+        bounds.Enlarge(Precision::Confusion());
+        curves.push_back({identity.str(), curve, bounds});
+    }
+    return curves;
+}
+
+std::string boundaryKey(
+    const Part::TopoShape& face,
+    const Sketcher::SketchObject* sketch,
+    const std::vector<SketchCurve>& curves
+)
 {
     std::vector<std::string> edges {std::string("source:") + sketch->getNameInDocument()};
     for (const auto& edge : face.getSubTopoShapes(TopAbs_EDGE)) {
         bool found = false;
-        for (const auto geo : sketch->getCompleteGeometry()) {
-            std::ostringstream identity;
-            if (geo->hasExtension(Sketcher::ExternalGeometryExtension::getClassTypeId())) {
-                auto facade = Sketcher::ExternalGeometryFacade::getFacade(geo);
-                if (!facade->testFlag(Sketcher::ExternalGeometryExtension::Defining)) {
-                    continue;
-                }
-                identity << "external:" << facade->getRef() << ':' << facade->getId();
+        const auto edgeBounds = edge.getBoundBox();
+        for (const auto& curve : curves) {
+            if (!curve.bounds.Intersect(edgeBounds)) {
+                continue;
             }
-            else {
-                if (Sketcher::GeometryFacade::getConstruction(geo)) {
-                    continue;
-                }
-                identity << Sketcher::GeometryFacade::getId(geo);
-            }
-            Part::TopoShape curve(geo->toShape());
-            curve.transformShape(sketch->globalPlacement().toMatrix(), false);
             Part::TopoShape overlap;
-            overlap.makeElementBoolean(Part::OpCodes::Common, {edge, curve});
+            overlap.makeElementBoolean(Part::OpCodes::Common, {edge, curve.shape});
             GProp_GProps length;
             if (!overlap.isNull()) {
                 BRepGProp::LinearProperties(overlap.getShape(), length);
             }
             if (std::abs(length.Mass()) > 1e-8) {
                 std::ostringstream stream;
-                stream << identity.str() << ':' << edge.getShape().Orientation();
+                stream << curve.identity << ':' << edge.getShape().Orientation();
                 edges.push_back(stream.str());
                 found = true;
             }
@@ -333,8 +367,9 @@ App::DocumentObjectExecReturn* RegionPad::execute()
         }
         auto faces = getTopoShapeVerifiedFace().getSubTopoShapes(TopAbs_FACE);
         std::vector<std::string> signatures;
+        const auto curves = regionCurves(sketch);
         for (const auto& face : faces) {
-            signatures.push_back(boundaryKey(face, sketch));
+            signatures.push_back(boundaryKey(face, sketch, curves));
         }
         if (!RegionSignatures.getValues().empty()
             && sorted(signatures) != sorted(RegionSignatures.getValues())) {
@@ -386,7 +421,12 @@ App::DocumentObjectExecReturn* RegionPad::execute()
         else {
             for (const auto& solid : solids) {
                 std::vector<std::string> members;
+                auto solidBounds = solid.getBoundBox();
+                solidBounds.Enlarge(Precision::Confusion());
                 for (std::size_t i = 0; i < faces.size(); ++i) {
+                    if (!solidBounds.Intersect(faces[i].getBoundBox())) {
+                        continue;
+                    }
                     TopoShape overlap;
                     overlap.makeElementBoolean(Part::OpCodes::Common, {solid, faces[i]});
                     if (measure(overlap) > std::max(1e-10, measure(faces[i]) * 1e-8)) {

@@ -15,12 +15,54 @@ def regions(sketch, whole_profile=False):
     names = ["InternalFace%d" % (index + 1) for index in range(len(faces))]
     if not whole_profile:
         return names
+    chosen = []
     wires = [wire for wire in sketch.Shape.Wires if wire.isClosed()]
-    if not wires:
-        return []
-    profile = Part.makeFace(wires, "Part::FaceMakerBullseye")
-    return [name for name, face in zip(names, faces)
-            if face.common(profile).Area > max(1e-10, face.Area * 0.5)]
+    if wires:
+        try:
+            profile = Part.makeFace(wires, "Part::FaceMakerBullseye")
+            picked = [(name, face) for name, face in zip(names, faces)
+                      if _covered(face, profile)]
+            # Regions partition the plane, so a correct profile has exactly the
+            # area of the regions it covers. Repeated or branched outline edges
+            # can make Bullseye miss a nesting and fill a hole as its own face.
+            area = sum(face.Area for _, face in picked)
+            if abs(area - profile.Area) <= max(1e-7, profile.Area * 1e-6):
+                chosen = [name for name, _ in picked]
+        except Part.OCCError:
+            chosen = []  # e.g. overlapping outlines, which Bullseye rejects
+    return chosen or _even_odd(names, faces)
+
+
+def _covered(face, shape):
+    try:
+        return face.common(shape).Area > max(1e-10, face.Area * 0.5)
+    except Part.OCCError:
+        return False
+
+
+def _even_odd(names, faces):
+    """Whole-profile fill from the regions themselves.
+
+    Used when the sketch's own wires do not describe the profile: outlines that
+    share branched corners produce no single closed wire, and crossing outlines
+    make Bullseye fail. A region is a hole when it lies inside an odd number of
+    other regions' filled outer boundaries, so islands inside holes are kept.
+    """
+    outlines = []
+    for face in faces:
+        try:
+            outlines.append(Part.Face(face.OuterWire))
+        except Part.OCCError:
+            outlines.append(None)
+    chosen = []
+    for index, (name, face) in enumerate(zip(names, faces)):
+        depth = sum(1 for other, outline in enumerate(outlines)
+                    if other != index and outline is not None
+                    and outline.BoundBox.intersect(face.BoundBox)
+                    and _covered(face, outline))
+        if depth % 2 == 0:
+            chosen.append(name)
+    return chosen
 
 
 def start():

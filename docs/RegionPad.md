@@ -7,10 +7,16 @@ The existing Pad command/shortcut opens this workflow for sketch inputs.
 2. Choose New Part or Add. Add requires one target part.
 3. Use **Picking regions** to toggle enclosed areas in the viewport. Click several
    areas without Ctrl. The list supports Remove and Clear.
+   Clicks resolve against the sketch plane, so regions of a sketch drawn on a part
+   face stay clickable even though that face lies in the same plane.
 4. Set the normal Pad dimensions, direction, symmetry/two sides, taper, or end condition.
 5. Check the preview and part count, then accept.
 
-Selecting an entire sketch initially preserves its conventional holes. **Profile**
+Selecting an entire sketch initially preserves its conventional holes. When the
+sketch's outlines overlap or share branched corners (so no single closed outline
+describes the profile), holes are chosen even-odd from the regions themselves: a
+region inside an odd number of other regions' outlines is a hole, so an island
+inside a hole is kept. **Profile**
 restores that selection. **All** selects every enclosed area, including the insides
 of holes, and can therefore fill them intentionally. Construction lines do not
 partition regions. New Part does not need an active Body; Add is suggested when

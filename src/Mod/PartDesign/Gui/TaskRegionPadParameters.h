@@ -3,8 +3,16 @@
 #define PARTDESIGN_GUI_TASK_REGION_PAD_H
 #include <Gui/Selection/Selection.h>
 #include <map>
+#include <string>
+#include <Base/Vector3D.h>
 #include <QPointer>
 #include "TaskFeatureParameters.h"
+
+class SoEventCallback;
+namespace Gui
+{
+class View3DInventorViewer;
+}
 
 class QComboBox;
 class QListWidget;
@@ -33,6 +41,11 @@ public:
 
 private:
     void onSelectionChanged(const Gui::SelectionChanges&) override;
+    // InternalFace name of the source sketch region containing a picked point, if any.
+    std::string regionAt(const Base::Vector3d& globalPoint) const;
+    bool toggleRegions(const std::vector<std::string>& picked);
+    static void regionClickCallback(void* data, SoEventCallback* node);
+    void setClickCallback(bool enabled);
     void changeSource();
     void changeOperation();
     void selectAll(bool wholeProfile = false);
@@ -55,6 +68,8 @@ private:
     std::string previewTarget;
     std::map<std::string, bool> visibility;
     QPointer<QDialogButtonBox> standardButtons;
+    QPointer<Gui::View3DInventorViewer> clickViewer;
+    bool swallowSelection = false;
 };
 }  // namespace PartDesignGui
 #endif

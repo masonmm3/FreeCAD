@@ -212,6 +212,27 @@ class TestRegionPadGui(unittest.TestCase):
         self.assertEqual(len(pad.Profile[1]), 1)
         self.assertTrue(self.button(QtWidgets.QDialogButtonBox.Ok).isEnabled())
 
+    def test_regions_win_over_coplanar_target_face_everywhere(self):
+        # The sketch lies on the target's top face; whichever coplanar object the
+        # viewport pick reports at a pixel, a click inside the circle toggles it.
+        body, base = self.model.base()
+        Gui.activeDocument().activeView().setActiveObject('pdbody', body)
+        sketch = self.model.sketch(body)
+        self.model.circle(sketch, x=5, y=5, r=2)
+        sketch.Placement.Base.z = 5
+        self.doc.recompute()
+        pad = self.start(sketch)
+        self.assertEqual(len(pad.Profile[1]), 1)  # whole-profile default of a placed sketch
+        clear = [button for button in self.window.findChildren(QtWidgets.QPushButton)
+                 if button.isVisible() and button.text() == 'Clear'][0]
+        clear.click()
+        QtTest.QTest.qWait(250)
+        for count, (x, y) in enumerate(((4, 4), (5, 5), (6, 4.5), (5.5, 6), (4.2, 5.8)), 1):
+            self.click(x, y)
+            self.assertEqual(len(pad.Profile[1]), count % 2, (x, y))
+        self.click(1, 1)  # target face outside the sketch region is ignored
+        self.assertEqual(len(pad.Profile[1]), 1)
+
     def test_pad_can_start_from_sketch_edit_mode(self):
         sketch = self.model.sketch()
         self.model.circle(sketch)

@@ -562,6 +562,15 @@ static Part::TopoShape completeSketchRegions(const Part::TopoShape& edges,
     std::vector<std::vector<Part::TopoShape>> history;
     partition.makeElementGeneralFuse({frame, edges}, history, -1.0, "SKF");
     const double boundaryTolerance = std::max(Precision::Confusion(), span * 1e-10);
+    // Existing faces with their bounds, so each cell is only intersected with the
+    // faces that can overlap it instead of the whole region compound. This runs on
+    // every recompute of a region-enabled sketch, so it must stay cheap.
+    std::vector<std::pair<Part::TopoShape, Base::BoundBox3d>> existing;
+    for (const auto& face : current.getSubTopoShapes(TopAbs_FACE)) {
+        auto bounds = face.getBoundBox();
+        bounds.Enlarge(boundaryTolerance);
+        existing.emplace_back(face, bounds);
+    }
     std::vector<Part::TopoShape> additions;
     for (const auto& face : partition.getSubTopoShapes(TopAbs_FACE)) {
         const auto bounds = face.getBoundBox();
@@ -579,13 +588,19 @@ static Part::TopoShape completeSketchRegions(const Part::TopoShape& edges,
             continue;
         }
         double covered = 0.0;
-        if (current.hasSubShape(TopAbs_FACE)) {
+        for (const auto& [candidate, candidateBounds] : existing) {
+            if (!candidateBounds.Intersect(bounds)) {
+                continue;
+            }
             Part::TopoShape overlap;
-            overlap.makeElementBoolean(Part::OpCodes::Common, {face, current});
+            overlap.makeElementBoolean(Part::OpCodes::Common, {face, candidate});
             if (!overlap.isNull()) {
                 GProp_GProps commonProperties;
                 BRepGProp::SurfaceProperties(overlap.getShape(), commonProperties);
-                covered = std::abs(commonProperties.Mass());
+                covered += std::abs(commonProperties.Mass());
+            }
+            if (covered > tolerance) {
+                break;  // Any real overlap means the cell is already represented.
             }
         }
         if (covered <= tolerance && face.isValid()) {

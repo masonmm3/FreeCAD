@@ -13,11 +13,18 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <BRepClass_FaceClassifier.hxx>
+#include <TopoDS.hxx>
+#include <gp_Pnt.hxx>
+#include <Inventor/events/SoMouseButtonEvent.h>
+#include <Inventor/nodes/SoEventCallback.h>
 #include <App/Document.h>
 #include <Gui/Application.h>
 #include <Gui/Command.h>
 #include <Gui/Control.h>
 #include <Gui/Document.h>
+#include <Gui/View3DInventor.h>
+#include <Gui/View3DInventorViewer.h>
 #include <Gui/Selection/SelectionObject.h>
 #include <Mod/PartDesign/App/Body.h>
 #include <Mod/PartDesign/App/FeatureRegionPad.h>
@@ -172,12 +179,14 @@ TaskRegionPadParameters::TaskRegionPadParameters(ViewProvider* view, TaskPadPara
 
 TaskRegionPadParameters::~TaskRegionPadParameters()
 {
+    setClickCallback(false);
     detachSelection();
 }
 
 void TaskRegionPadParameters::setPicking(bool enabled)
 {
     pick->setText(enabled ? tr("Picking regions…") : tr("Pick regions"));
+    setClickCallback(enabled);
     if (enabled) {
         extrusion->setSelectionMode(TaskExtrudeParameters::None);
         if (auto pad = getObject<PartDesign::RegionPad>()) {
@@ -255,18 +264,66 @@ void TaskRegionPadParameters::refreshRegions()
 {
     regions->clear();
     auto pad = getObject<PartDesign::RegionPad>();
+    // A saved name can outlive its face after the sketch is edited; flag it so the
+    // user knows to reselect instead of seeing a plausible-looking region entry.
+    int faceCount = 0;
+    if (auto sketch = dynamic_cast<Sketcher::SketchObject*>(pad->Profile.getValue())) {
+        faceCount = static_cast<int>(sketch->InternalShape.getShape().countSubShapes(TopAbs_FACE));
+    }
     for (const auto& name : pad->Profile.getSubValues()) {
-        const auto label = name.compare(0, 12, "InternalFace") == 0
-            ? tr("Region %1").arg(QString::fromStdString(name.substr(12)))
+        int index = 0;
+        if (name.compare(0, 12, "InternalFace") == 0) {
+            try {
+                index = std::stoi(name.substr(12));
+            }
+            catch (const std::exception&) {
+                index = 0;
+            }
+        }
+        const auto label = index > 0 && index <= faceCount
+            ? tr("Region %1").arg(index)
             : tr("Missing region: %1").arg(QString::fromStdString(name));
         auto item = new QListWidgetItem(label, regions);
         item->setData(Qt::UserRole, QString::fromStdString(name));
     }
 }
 
+std::string TaskRegionPadParameters::regionAt(const Base::Vector3d& globalPoint) const
+{
+    auto pad = getObject<PartDesign::RegionPad>();
+    auto sketch = pad ? dynamic_cast<Sketcher::SketchObject*>(pad->Profile.getValue()) : nullptr;
+    if (!sketch) {
+        return {};
+    }
+    Base::Vector3d local;
+    sketch->globalPlacement().inverse().multVec(globalPoint, local);
+    // Selection points are rounded to float; accept only points on the sketch plane.
+    if (std::abs(local.z) > 1e-4) {
+        return {};
+    }
+    const gp_Pnt point(local.x, local.y, 0.0);
+    int index = 0;
+    for (const auto& face : sketch->InternalShape.getShape().getSubTopoShapes(TopAbs_FACE)) {
+        ++index;
+        BRepClass_FaceClassifier classifier(TopoDS::Face(face.getShape()), point, 1e-6);
+        if (classifier.State() == TopAbs_IN) {
+            return "InternalFace" + std::to_string(index);
+        }
+    }
+    return {};
+}
+
 void TaskRegionPadParameters::onSelectionChanged(const Gui::SelectionChanges& event)
 {
     if (updating || !pick->isChecked() || event.Type != Gui::SelectionChanges::AddSelection) {
+        return;
+    }
+    if (swallowSelection) {
+        // The press of this click already toggled its region.
+        swallowSelection = false;
+        updating = true;
+        Gui::Selection().clearSelection();
+        updating = false;
         return;
     }
     auto pad = getObject<PartDesign::RegionPad>();
@@ -275,12 +332,27 @@ void TaskRegionPadParameters::onSelectionChanged(const Gui::SelectionChanges& ev
         return;
     }
     const auto& last = selection.back();
-    if (last.getObject() != pad->Profile.getValue()) {
+    std::vector<std::string> picked;
+    if (last.getObject() == pad->Profile.getValue()) {
+        picked = last.getSubNames();
+    }
+    else if (auto region = regionAt(Base::Vector3d(event.x, event.y, event.z)); !region.empty()) {
+        // A sketch drawn on a part face is coplanar with that face, and the face can
+        // win the viewport pick. While picking, sketch regions take precedence.
+        picked.push_back(region);
+    }
+    else {
         return;
     }
+    toggleRegions(picked);
+}
+
+bool TaskRegionPadParameters::toggleRegions(const std::vector<std::string>& picked)
+{
+    auto pad = getObject<PartDesign::RegionPad>();
     auto names = pad->Profile.getSubValues();
     bool changed = false;
-    for (const auto& sub : last.getSubNames()) {
+    for (const auto& sub : picked) {
         if (sub.compare(0, 12, "InternalFace") != 0) {
             continue;
         }
@@ -298,6 +370,72 @@ void TaskRegionPadParameters::onSelectionChanged(const Gui::SelectionChanges& ev
         Gui::Selection().clearSelection();
         updating = false;
         setRegions(names);
+    }
+    return changed;
+}
+
+// Viewport clicks while picking. A sketch drawn on a part face is coplanar with
+// that face (and with the tool preview), so which object the viewport pick
+// reports varies from pixel to pixel: sometimes the face, sometimes an
+// unselectable node, sometimes a preselection that never becomes a selection.
+// Resolve the click against the sketch plane on button press instead, which
+// the selection node always passes through, and swallow the selection the
+// matching release produces.
+void TaskRegionPadParameters::regionClickCallback(void* data, SoEventCallback* node)
+{
+    auto self = static_cast<TaskRegionPadParameters*>(data);
+    const auto event = static_cast<const SoMouseButtonEvent*>(node->getEvent());
+    if (event->getButton() != SoMouseButtonEvent::BUTTON1
+        || event->getState() != SoButtonEvent::DOWN || !self->pick->isChecked()) {
+        return;
+    }
+    self->swallowSelection = false;
+    if (event->wasCtrlDown() || event->wasShiftDown() || event->wasAltDown()) {
+        return;  // Modified clicks keep their usual meaning.
+    }
+    auto pad = self->getObject<PartDesign::RegionPad>();
+    auto sketch = pad ? dynamic_cast<App::GeoFeature*>(pad->Profile.getValue()) : nullptr;
+    auto viewer = static_cast<Gui::View3DInventorViewer*>(node->getUserData());
+    if (!sketch || !viewer) {
+        return;
+    }
+    SbVec3f rayStart, rayEnd;
+    viewer->projectPointToLine(event->getPosition(), rayStart, rayEnd);
+    const auto placement = sketch->globalPlacement();
+    const Base::Vector3d origin = placement.getPosition();
+    Base::Vector3d normal;
+    placement.getRotation().multVec(Base::Vector3d(0, 0, 1), normal);
+    const Base::Vector3d start(rayStart[0], rayStart[1], rayStart[2]);
+    const Base::Vector3d direction = Base::Vector3d(rayEnd[0], rayEnd[1], rayEnd[2]) - start;
+    const double denominator = direction * normal;
+    if (std::abs(denominator) < 1e-12) {
+        return;  // Looking along the sketch plane.
+    }
+    const auto hit = start + direction * (((origin - start) * normal) / denominator);
+    if (auto region = self->regionAt(hit); !region.empty() && self->toggleRegions({region})) {
+        self->swallowSelection = true;
+        node->setHandled();
+    }
+}
+
+void TaskRegionPadParameters::setClickCallback(bool enabled)
+{
+    if (clickViewer) {
+        clickViewer->removeEventCallback(
+            SoMouseButtonEvent::getClassTypeId(),
+            regionClickCallback,
+            this
+        );
+        clickViewer = nullptr;
+    }
+    if (!enabled) {
+        return;
+    }
+    auto document = Gui::Application::Instance->getDocument(getAppDocument());
+    auto view = document ? dynamic_cast<Gui::View3DInventor*>(document->getActiveView()) : nullptr;
+    if (view) {
+        clickViewer = view->getViewer();
+        clickViewer->addEventCallback(SoMouseButtonEvent::getClassTypeId(), regionClickCallback, this);
     }
 }
 
@@ -423,6 +561,7 @@ void TaskRegionPadParameters::apply()
 
 void TaskRegionPadParameters::finish(bool accepted)
 {
+    setClickCallback(false);
     detachSelection();
     refresh->stop();
     cleanupOverlay();
