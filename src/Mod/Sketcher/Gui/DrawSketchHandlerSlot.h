@@ -79,6 +79,12 @@ public:
 
     ~DrawSketchHandlerSlot() override = default;
 
+    bool supportsPointInference() const override
+    {
+        // Both arc centers; the radius stage is a scalar input.
+        return state() == SelectMode::SeekFirst || state() == SelectMode::SeekSecond;
+    }
+
 private:
     std::list<Gui::InputHint> getToolHints() const override
     {
@@ -204,6 +210,9 @@ private:
         // alignment constraints needs to apply to the line not the arc.
         bool alignmentCstr = false;
         for (auto& ac : sugConstraints[1]) {
+            if (ac.PointAlignment) {
+                continue;  // Point-to-point alignment of the second center, not the line.
+            }
             if (ac.Type == Sketcher::Horizontal || ac.Type == Sketcher::Vertical
                 || ac.Type == Sketcher::Perpendicular || ac.Type == Sketcher::Parallel) {
                 ac.GeoId = firstCurve + 2;

@@ -1,8 +1,18 @@
 # Remembered-point inference in Sketcher
 
-This branch extends FreeCAD 1.1.4's existing **Line**, **Polyline** (straight/free
-segments), and **Rectangle** drawing tools. It does not add a replacement sketch
-object or require a separate drawing command.
+This branch extends FreeCAD 1.1.4's existing drawing tools. It does not add a
+replacement sketch object or require a separate drawing command. Inference applies
+to every stage of a tool that places a real sketch point:
+
+| Tool | Inferred points |
+| --- | --- |
+| Line, Polyline (straight/free segments) | Each endpoint |
+| Rectangle | Corners/center; not the corner-radius or frame-thickness stage |
+| Point | The point |
+| Circle (center method) | The center; the rim stage only picks the radius |
+| Arc | Center and start point, or both endpoints (3-point method) |
+| Polygon | Center and first corner |
+| Slot | Both arc centers; not the radius stage |
 
 ## Drawing
 
@@ -37,7 +47,9 @@ enables the feature (default: enabled). The parameter is
 `BaseApp/Preferences/Mod/Sketcher/PointInference`. The existing View `PickRadius`
 sets its screen-space capture tolerance, including display scaling.
 
-Leaving a tool clears its references. Referenced coordinates are refreshed before
+Hovered points are remembered in every stage of an active tool, including the
+scalar stages above, so references carry over to the next shape when a tool runs
+in continuous mode. Leaving a tool clears its references. Referenced coordinates are refreshed before
 use, and invalid references are discarded. Inference never runs during normal
 selection or dragging.
 
@@ -75,14 +87,14 @@ material/style/Python resources and runs the native inference tests. Other
 workbenches can be enabled through the normal FreeCAD CMake options when building
 a full distribution. The executable is in `<build>/bin/FreeCAD.exe`.
 
-Run the six interactive regressions in a GUI session with a working OpenGL
+Run the nine interactive regressions in a GUI session with a working OpenGL
 context:
 
 ```text
 FreeCAD -t TestSketcherGui
 ```
 
-These exercise the existing Line, Polyline, and Rectangle commands, real
+These exercise the existing Line, Polyline, Rectangle, Point, Circle, and Slot commands, real
 point-to-point constraints, two remembered references, disabling inference, and
 the one-remaining-width-DoF rectangle scenario.
 

@@ -78,6 +78,13 @@ public:
     {}
     ~DrawSketchHandlerCircle() override = default;
 
+    bool supportsPointInference() const override
+    {
+        // Only the center is a sketch point; rim points are constrained to the curve.
+        return constructionMethod() == ConstructionMethod::Center
+            && state() == SelectMode::SeekFirst;
+    }
+
 private:
     std::list<Gui::InputHint> getToolHints() const override
     {

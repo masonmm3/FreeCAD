@@ -88,6 +88,13 @@ public:
 
     ~DrawSketchHandlerArc() override = default;
 
+    bool supportsPointInference() const override
+    {
+        // Center/start (Center method) or both endpoints (3-point method). The last
+        // stage only sweeps an angle or picks a rim point, so it is not inferred.
+        return state() == SelectMode::SeekFirst || state() == SelectMode::SeekSecond;
+    }
+
 private:
     std::list<Gui::InputHint> getToolHints() const override
     {

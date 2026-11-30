@@ -76,6 +76,11 @@ public:
     {}
     ~DrawSketchHandlerPolygon() override = default;
 
+    bool supportsPointInference() const override
+    {
+        return state() == SelectMode::SeekFirst || state() == SelectMode::SeekSecond;
+    }
+
 private:
     void updateDataAndDrawToPosition(Base::Vector2d onSketchPos) override
     {

@@ -63,6 +63,11 @@ public:
     DrawSketchHandlerPoint() = default;
     ~DrawSketchHandlerPoint() override = default;
 
+    bool supportsPointInference() const override
+    {
+        return state() == SelectMode::SeekFirst;
+    }
+
 private:
     std::list<Gui::InputHint> getToolHints() const override
     {

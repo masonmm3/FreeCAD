@@ -1261,12 +1261,8 @@ Base::Vector2d DrawSketchHandler::inferPointPosition(const Base::Vector2d& posit
     const auto preferences = App::GetApplication().GetParameterGroupByPath(
         "User parameter:BaseApp/Preferences/Mod/Sketcher"
     );
-    if (!supportsPointInference() || !sketchgui->Autoconstraints.getValue()
-        || !preferences->GetBool("PointInference", true)) {
+    if (!sketchgui->Autoconstraints.getValue() || !preferences->GetBool("PointInference", true)) {
         pointInference.clear();
-        return position;
-    }
-    if (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) {
         return position;
     }
 
@@ -1287,11 +1283,21 @@ Base::Vector2d DrawSketchHandler::inferPointPosition(const Base::Vector2d& posit
     });
     const auto preselection = getPreselectionData();
     if (preselection.posId != Sketcher::PointPos::none) {
-        const auto point = sketch->getPoint(preselection.geoId, preselection.posId);
-        pointInference.remember(
-            {preselection.geoId, static_cast<int>(preselection.posId), point.x, point.y}
-        );
+        // Remember hovered vertices in every stage of the tool (including scalar
+        // stages such as a rectangle's corner radius), so references survive
+        // into the next shape when the tool runs in continuous mode.
+        try {
+            const auto point = sketch->getPoint(preselection.geoId, preselection.posId);
+            pointInference.remember(
+                {preselection.geoId, static_cast<int>(preselection.posId), point.x, point.y}
+            );
+        }
+        catch (const Base::Exception&) {
+        }
         return position;  // A directly picked vertex always wins over inference.
+    }
+    if (!supportsPointInference() || (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier)) {
+        return position;
     }
     if (preselection.geoId != Sketcher::GeoEnum::GeoUndef
         || (QGuiApplication::keyboardModifiers() & Qt::ControlModifier)) {

@@ -151,3 +151,35 @@ class TestPointInferenceGui(unittest.TestCase):
         self.move(-20, 15)
         self.click(25, 15.15)
         self.assertFalse(self.alignments("Horizontal"))
+
+    def test_circle_center_aligns_and_rim_is_not_inferred(self):
+        Gui.runCommand("Sketcher_CreateCircle")
+        self.move(-20, 15)
+        self.click(25, 15.15)
+        self.click(25, 20.15)  # rim stage: picks the radius, never snapped
+        self.assertEqual(self.sketch.GeometryCount, 4)
+        matches = [c for c in self.alignments("Horizontal") if c.Second == 1]
+        self.assertTrue(any(c.First == 3 and c.FirstPos == 3 for c in matches))
+        self.assertAlmostEqual(self.sketch.getPoint(3, 3).y, 15., places=6)
+        self.assertEqual(self.sketch.solve(), 0)
+
+    def test_point_tool_aligns_to_hovered_point(self):
+        Gui.runCommand("Sketcher_CreatePoint")
+        self.move(45, 30)
+        self.click(45.15, -25)  # off the X axis, which would snap directly
+        self.assertEqual(self.sketch.GeometryCount, 4)
+        self.assertTrue(any(c.Second == 2 for c in self.alignments("Vertical")))
+        self.assertAlmostEqual(self.sketch.getPoint(3, 1).x, 45., places=6)
+
+    def test_slot_second_center_aligns_to_point_not_its_line(self):
+        Gui.runCommand("Sketcher_CreateSlot")
+        self.click(25, 0)
+        self.move(-20, 15)
+        self.click(38, 15.15)
+        self.click(30, 3)
+        matches = [c for c in self.alignments("Horizontal") if c.Second == 1]
+        self.assertTrue(matches)
+        for constraint in matches:
+            self.assertEqual(constraint.FirstPos, 3)  # an arc center
+            self.assertEqual(self.sketch.Geometry[constraint.First].TypeId, "Part::GeomArcOfCircle")
+        self.assertEqual(self.sketch.solve(), 0)
