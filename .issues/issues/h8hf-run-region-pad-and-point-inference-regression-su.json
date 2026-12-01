@@ -1,0 +1,39 @@
+{
+ "id": "h8hf",
+ "title": "Run Region Pad and point-inference regression suites on 26.3",
+ "status": "open",
+ "priority": "P0",
+ "tags": [
+  "test",
+  "26.3",
+  "region-pad"
+ ],
+ "description": "Only the point-inference unit test has run on 26.3. The Region Pad app/GUI suites and the point-inference GUI suite have not, because the 26.3 build does not start. Commit 3825207645 ported RegionPad to 26.3 APIs (fastsignals, getTopoShapeVerifiedFace without doFit, FeatureAddSub::Type, document-based transactions); those paths need runtime coverage.",
+ "notes": "Reuse ../run-region-pad-app-tests.py, ../run-region-pad-gui-tests.FCMacro and ../run-inference-tests.FCMacro, pointed at the pixi build and an isolated user.cfg/system.cfg. Fix regressions in follow-up commits on sketcher/hover-point-inference.",
+ "acceptance": [
+  "TestRegionPad, TestPad and TestPocket pass under FreeCADCmd",
+  "TestRegionPadGui passes in FreeCAD.exe",
+  "TestPointInferenceGui passes in FreeCAD.exe"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/PartDesign/PartDesignTests/TestRegionPad.py"
+  },
+  {
+   "path": "src/Mod/PartDesign/PartDesignTests/TestRegionPadGui.py"
+  },
+  {
+   "path": "src/Mod/Sketcher/SketcherTests/TestPointInferenceGui.py"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/FeatureRegionPad.cpp"
+  }
+ ],
+ "blocked_by": [
+  "86xs"
+ ],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

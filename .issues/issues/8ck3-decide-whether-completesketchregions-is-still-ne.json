@@ -1,0 +1,30 @@
+{
+ "id": "8ck3",
+ "title": "Decide whether completeSketchRegions is still needed on 26.3",
+ "status": "open",
+ "priority": "P2",
+ "tags": [
+  "sketcher",
+  "regions",
+  "26.3"
+ ],
+ "description": "Commit 'Sketcher: recover enclosed plate regions at shared tab boundaries' adds completeSketchRegions() to SketchObject::buildInternals to recover cells that WireJoiner's tight-bound traversal missed. 26.3 now builds faces for new sketches with FaceMakerBuildFace (upstream 24ab301685; legacy path kept by 3f55736dfa for _InternalFaceVersion < 2). The fix was kept on both paths; it may now be redundant and costs a general fuse per sketch recompute.",
+ "notes": "Run the tab-boundary cases in TestRegionPad.py with completeSketchRegions disabled on the non-legacy path. If they pass, apply it only when _InternalFaceVersion < 2.",
+ "acceptance": [
+  "Tab-boundary region tests pass for new and legacy sketches",
+  "completeSketchRegions only runs where it changes the result"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/Sketcher/App/SketchObject.cpp",
+   "note": "buildInternals / completeSketchRegions"
+  }
+ ],
+ "blocked_by": [
+  "h8hf"
+ ],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

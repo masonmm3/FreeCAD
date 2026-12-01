@@ -1,0 +1,33 @@
+{
+ "id": "7kx8",
+ "title": "Ship Onshape keybindings and selection settings as a preference pack",
+ "status": "open",
+ "priority": "P2",
+ "tags": [
+  "ux",
+  "packaging"
+ ],
+ "description": "The Onshape-style shortcuts and easier-selection settings exist only in the user's user.cfg (prepared in ../onshape-keybindings and ../selection-settings). New installs and other machines do not get them.",
+ "notes": "Convert ../onshape-keybindings/bindings.json and the selection settings into a FreeCAD preference pack under src/Gui/PreferencePacks, and have the installer offer to apply it.",
+ "acceptance": [
+  "A fresh profile can apply the pack from Preferences",
+  "The installer includes the pack",
+  "Shortcuts match ../onshape-keybindings/README.md"
+ ],
+ "refs": [
+  {
+   "path": "src/Gui/PreferencePacks"
+  },
+  {
+   "path": "../onshape-keybindings/bindings.json"
+  },
+  {
+   "path": "../onshape-keybindings/README.md"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

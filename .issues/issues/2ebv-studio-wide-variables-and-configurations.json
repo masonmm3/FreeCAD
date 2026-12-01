@@ -1,0 +1,27 @@
+{
+ "id": "2ebv",
+ "title": "Studio-wide variables and configurations",
+ "status": "open",
+ "priority": "P2",
+ "tags": [
+  "master-sketch",
+  "parameters"
+ ],
+ "description": "VarSet and Spreadsheet exist, but there is no single variable table for a studio and no configurations (named sets of values producing part variants) like Onshape's.",
+ "notes": "Build on App::VarSet: a document-level variables panel with quick insertion into sketch constraints and feature lengths. Add configurations as named value sets that switch VarSet values and recompute.",
+ "acceptance": [
+  "A document variable can be created and used in a sketch constraint and a pad length from one panel",
+  "Switching configuration recomputes all parts with the new values",
+  "Configurations are saved in the document"
+ ],
+ "refs": [
+  {
+   "path": "src/App/VarSet.cpp"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

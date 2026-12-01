@@ -1,0 +1,30 @@
+{
+ "id": "mkbp",
+ "title": "One feature history across all parts of a studio",
+ "status": "open",
+ "priority": "P2",
+ "tags": [
+  "master-sketch",
+  "history"
+ ],
+ "description": "Each Body keeps its own feature tree, and RegionPad producers sit outside the bodies. There is no single ordered timeline or rollback bar across parts, which the master-sketch edit-and-rebuild loop relies on.",
+ "notes": "Prototype a document-level timeline listing features of all bodies and RegionPad producers in creation / dependency order, with a rollback marker that suppresses later features. Start as a GUI view over existing objects before changing the document model.",
+ "acceptance": [
+  "The timeline lists features from several bodies in one order",
+  "Rolling back hides later features in all bodies; rolling forward restores them",
+  "The rollback position is saved with the document"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/PartDesign/Gui/ViewProviderBody.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/FeatureRegionPad.cpp"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

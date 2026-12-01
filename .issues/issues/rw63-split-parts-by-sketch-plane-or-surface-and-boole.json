@@ -1,0 +1,30 @@
+{
+ "id": "rw63",
+ "title": "Split parts by sketch, plane or surface, and booleans between parts",
+ "status": "open",
+ "priority": "P1",
+ "tags": [
+  "master-sketch",
+  "partdesign"
+ ],
+ "description": "Onshape's Split cuts parts with a sketch, plane or surface into separate parts. PartDesign has no equivalent; Part's Slice only works on Part objects. PartDesign Boolean works inside one body, not across parts made from a shared master.",
+ "notes": "Add a Split feature taking target parts and a tool (extruded master-sketch region, datum plane, or face) that emits one Body per resulting solid, reusing RegionPad's New-output grouping. Add a part-to-part boolean that keeps each part's history.",
+ "acceptance": [
+  "Splitting a solid with a master-sketch line yields two independent Bodies",
+  "Splitting with a datum plane yields two Bodies",
+  "Union, subtract and intersect between two Bodies work and recompute when either changes"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/PartDesign/App/FeatureBoolean.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/FeatureRegionPad.cpp"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

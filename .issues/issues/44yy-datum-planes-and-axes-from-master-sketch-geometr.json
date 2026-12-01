@@ -1,0 +1,30 @@
+{
+ "id": "44yy",
+ "title": "Datum planes and axes from master-sketch geometry outside any body",
+ "status": "open",
+ "priority": "P1",
+ "tags": [
+  "master-sketch",
+  "datums"
+ ],
+ "description": "Onshape builds planes from sketch lines and points anywhere in the part studio. PartDesign datums (DatumPlane, DatumLine, DatumPoint) belong to a Body, so a shared master layout cannot drive reference planes for several parts.",
+ "notes": "Allow datum creation at document or Part-container level, attached to master-sketch elements (line + angle, point + normal, offset). Let RegionPad and sketch attachment accept these datums.",
+ "acceptance": [
+  "A plane can be created from a master-sketch line with no active body",
+  "Sketches in two bodies can attach to that plane",
+  "The plane follows edits to the master sketch"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/PartDesign/App/DatumPlane.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/DatumLine.cpp"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

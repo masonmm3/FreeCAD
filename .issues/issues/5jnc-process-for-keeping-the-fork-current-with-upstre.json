@@ -1,0 +1,28 @@
+{
+ "id": "5jnc",
+ "title": "Process for keeping the fork current with upstream releases",
+ "status": "open",
+ "priority": "P3",
+ "tags": [
+  "process"
+ ],
+ "description": "The fork is not contributed upstream, so each upstream release means rebasing its commits. Moving from 1.1.4 to 26.3 needed hand-ported conflicts in DrawSketchHandler, SketchObject and ProfileBased, plus API ports.",
+ "notes": "Write docs/UpstreamSync.md: track upstream/releases/*, rebase onto each new release branch, rebuild, run the regression suites, then force-push. Keep fork hooks small, e.g. one extension point in DrawSketchHandler instead of edits spread through it.",
+ "acceptance": [
+  "docs/UpstreamSync.md describes the sync steps and test commands",
+  "The next release rebase follows it"
+ ],
+ "refs": [
+  {
+   "path": "docs/SketcherPointInference.md"
+  },
+  {
+   "path": "docs/RegionPad.md"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

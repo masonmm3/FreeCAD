@@ -1,0 +1,24 @@
+{
+ "id": "ne5p",
+ "title": "Publish the rebased 26.3 branch to origin",
+ "status": "open",
+ "priority": "P2",
+ "tags": [
+  "release",
+  "26.3"
+ ],
+ "description": "sketcher/hover-point-inference was rebased locally onto releases/FreeCAD-26-3 (11 commits including the API port). origin still has the 1.1.4-based history, so publishing needs a force-push. Local backup: backup/hover-point-inference-1.1.4.",
+ "notes": "After the 26.3 suites pass, force-push with --force-with-lease. Keep or push the backup branch if the 1.1.4 installer is still supported.",
+ "acceptance": [
+  "origin/sketcher/hover-point-inference matches the verified local branch",
+  "The 1.1.4 history is still recoverable"
+ ],
+ "refs": [],
+ "blocked_by": [
+  "h8hf"
+ ],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

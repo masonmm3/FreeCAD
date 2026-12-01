@@ -1,0 +1,27 @@
+{
+ "id": "q3tw",
+ "title": "Skeleton master file referenced by part and assembly files",
+ "status": "open",
+ "priority": "P2",
+ "tags": [
+  "master-sketch",
+  "documents"
+ ],
+ "description": "For larger designs the master sketch lives in its own file that part or assembly files reference. That needs reliable relative cross-document links, recompute across documents, and a clean way for assemblies to use the parts.",
+ "notes": "Test App::Link and SubShapeBinder across documents with relative paths. Fix or document the recompute and reload gaps, and add a command to reference a master sketch from another open document.",
+ "acceptance": [
+  "Moving the project folder keeps cross-document links working",
+  "Editing the master file updates dependent part files on open or recompute",
+  "An assembly can place parts derived from the skeleton"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/PartDesign/App/ShapeBinder.cpp"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

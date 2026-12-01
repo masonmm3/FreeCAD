@@ -1,0 +1,34 @@
+{
+ "id": "w5nw",
+ "title": "First-class cross-body references to a master sketch",
+ "status": "open",
+ "priority": "P1",
+ "tags": [
+  "master-sketch",
+  "sketcher"
+ ],
+ "description": "Master-sketch workflows need any part to reference the master's geometry. Today that needs SubShapeBinder / ShapeBinder or the sketch's 'allow other bodies' external-geometry option, and those links are fragile when bodies are reordered or the master moves.",
+ "notes": "Add a 'Use from master sketch' path in Sketcher external geometry that resolves a sketch outside the active body without a manual binder (or creates one implicitly and hides it). Make FeatureRegionPad's region picking work with sketches outside the target body. Add tests that edit the master and confirm dependents update.",
+ "acceptance": [
+  "A sketch in body B projects edges and points of a master sketch outside B with one command",
+  "Editing the master updates dependents without broken-link errors",
+  "Moving the master's placement keeps dependents correct"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/Sketcher/App/SketchObject.cpp",
+   "note": "external geometry"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/ShapeBinder.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/FeatureRegionPad.cpp"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

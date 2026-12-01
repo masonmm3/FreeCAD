@@ -1,0 +1,38 @@
+{
+ "id": "87br",
+ "title": "Repackage the installer on the 26.3 base",
+ "status": "open",
+ "priority": "P1",
+ "tags": [
+  "packaging",
+  "26.3"
+ ],
+ "description": "The side-by-side Windows installer (FreeCAD Inference 1.1.4.4) is built from the 1.1.4 base. Staging and NSIS scripts may reference 1.1-era paths, DLL sets and versions that differ in a pixi-built 26.3 tree.",
+ "notes": "Update tools/stage-sketcher-inference.py, tools/package-sketcher-inference.ps1 and package/WindowsInstaller/Inference.nsi for the 26.3 build output; bump the product version. Rerun ../validate-installer.ps1 and ../validate-region-pad-update.ps1.",
+ "acceptance": [
+  "Installer upgrades an existing 1.1.4.4 install",
+  "Installed app starts without the build or dependency folders present",
+  "Installed-app regression tests pass"
+ ],
+ "refs": [
+  {
+   "path": "package/WindowsInstaller/Inference.nsi"
+  },
+  {
+   "path": "tools/stage-sketcher-inference.py"
+  },
+  {
+   "path": "tools/package-sketcher-inference.ps1"
+  },
+  {
+   "path": "tools/verify-inference-package.FCMacro"
+  }
+ ],
+ "blocked_by": [
+  "h8hf"
+ ],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

@@ -1,0 +1,21 @@
+{
+ "id": "zabv",
+ "title": "Local versions and git-friendly documents",
+ "status": "open",
+ "priority": "P2",
+ "tags": [
+  "local-first",
+  "documents"
+ ],
+ "description": "Onshape's versions and branches are cloud features. Locally FreeCAD offers only backup files, and .FCStd zip archives diff poorly in git.",
+ "notes": "Evaluate (a) named versions stored in or beside the document and (b) an uncompressed or directory-based save option so git can diff Document.xml. Pick one and implement it.",
+ "acceptance": [
+  "A named version can be created and restored from the GUI, or saving in the git-friendly format produces a readable diff for a single dimension change"
+ ],
+ "refs": [],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}

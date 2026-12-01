@@ -1,0 +1,41 @@
+{
+ "id": "7ggf",
+ "title": "Region selection for Revolve, Sweep, Loft and thin/surface extrude",
+ "status": "open",
+ "priority": "P1",
+ "tags": [
+  "master-sketch",
+  "region-pad",
+  "partdesign"
+ ],
+ "description": "Only Pad (FeatureRegionPad, with New/Add/Remove/Intersect) and Pocket-as-Remove use picked sketch regions. Revolve, Pipe (sweep), Loft and Helix still take whole profiles, and there are no thin or surface extrudes. Up-to-face and up-to-next end conditions are untested with regions.",
+ "notes": "Factor region picking and New/Add/Remove/Intersect output out of FeatureRegionPad / TaskRegionPadParameters into a shared helper. Add region-aware Revolve first, then Sweep/Loft profiles, then thin and surface modes.",
+ "acceptance": [
+  "Revolve accepts picked regions and supports New/Add/Remove/Intersect",
+  "Sweep and Loft accept picked regions as profiles",
+  "Region extrude supports thin and surface modes",
+  "Up-to-face and up-to-next work with region inputs, with tests"
+ ],
+ "refs": [
+  {
+   "path": "src/Mod/PartDesign/App/FeatureRegionPad.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/Gui/TaskRegionPadParameters.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/FeatureRevolution.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/FeaturePipe.cpp"
+  },
+  {
+   "path": "src/Mod/PartDesign/App/FeatureLoft.cpp"
+  }
+ ],
+ "blocked_by": [],
+ "created": "2026-12-01T12:06",
+ "updated": "2026-12-01T12:06",
+ "closed": null,
+ "log": []
+}
