@@ -100,7 +100,7 @@ bool ViewProviderRegionPadResult::doubleClicked()
     if (!source) {
         return false;
     }
-    Gui::Command::openCommand("Edit region Pad");
+    getDocument()->openCommand("Edit region Pad");
     Gui::cmdSetEdit(source, 0);
     return true;
 }

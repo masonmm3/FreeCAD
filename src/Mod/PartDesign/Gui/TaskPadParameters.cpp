@@ -176,7 +176,7 @@ bool TaskDlgPadParameters::accept()
         pad->getDocument()->recompute();
         regions->finish(true);
         Gui::cmdGuiDocument(pad, "resetEdit()");
-        Gui::Command::commitCommand();
+        pad->getDocument()->commitTransaction();
         return true;
     }
     catch (const Base::Exception& error) {

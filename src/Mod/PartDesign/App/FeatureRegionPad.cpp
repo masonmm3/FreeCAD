@@ -285,13 +285,12 @@ void RegionPad::positionByPrevious()
 
 TopoShape RegionPad::getTopoShapeVerifiedFace(
     bool silent,
-    bool doFit,
     bool allowOpen,
     const App::DocumentObject* profile,
     const std::vector<std::string>& subs
 ) const
 {
-    auto shape = ProfileBased::getTopoShapeVerifiedFace(silent, doFit, allowOpen, profile, subs);
+    auto shape = ProfileBased::getTopoShapeVerifiedFace(silent, allowOpen, profile, subs);
     toWorld(shape, profile ? profile : Profile.getValue());
     return shape;
 }
@@ -397,7 +396,7 @@ App::DocumentObjectExecReturn* RegionPad::execute()
         // code negates reference-axis directions for subtractive features (the
         // Pocket convention), which would flip Remove once the panel writes its
         // direction reference. Only the result feature is subtractive.
-        addSubType = Additive;
+        addSubType = Type::Additive;
         double oldVolume = 0;
         if (operation >= AddOp) {
             auto base = getBaseObject();
@@ -654,7 +653,7 @@ App::DocumentObjectExecReturn* RegionPadResult::execute()
     const long operation = source->Operation.getValue();
     // Patterns and mirrors replay AddSubShape as an additive or subtractive tool.
     // Intersect has no such tool, so it exposes none rather than a wrong one.
-    addSubType = operation == RemoveOp ? Subtractive : Additive;
+    addSubType = operation == RemoveOp ? Type::Subtractive : Type::Additive;
     auto tool = operation == IntersectOp ? TopoShape()
         : operation >= AddOp             ? source->AddSubShape.getShape().moved(source->getLocation())
                                          : shape;

@@ -3,7 +3,7 @@
 #define PARTDESIGN_FEATURE_REGION_PAD_H
 
 #include "FeaturePad.h"
-#include <boost/signals2/connection.hpp>
+#include <fastsignals/connection.h>
 
 namespace PartDesign
 {
@@ -29,7 +29,6 @@ public:
     void positionByPrevious() override;
     Part::TopoShape getTopoShapeVerifiedFace(
         bool silent = false,
-        bool doFit = true,
         bool allowOpen = false,
         const App::DocumentObject* profile = nullptr,
         const std::vector<std::string>& subs = {}
@@ -64,7 +63,7 @@ protected:
 
 private:
     void observeContextPlacements();
-    boost::signals2::scoped_connection contextChanges;
+    fastsignals::scoped_connection contextChanges;
 };
 
 class PartDesignExport RegionPadResult: public FeatureAddSub

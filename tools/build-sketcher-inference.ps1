@@ -38,7 +38,7 @@ $targets = @(
     'MaterialLib', 'FluidMaterialLib', 'AppearanceLib', 'PatternLib', 'MachiningLib',
     'MaterialModelLib', 'MaterialToolsLib', 'FreeCADGui_Resources',
     'PreferencePacks_data', 'PreferencePackTemplates_data', 'Stylesheets_data',
-    'Show', 'Help', 'Plot', 'Idf', 'AddonManager', 'AddonManagerWidget',
+    'Show', 'Help', 'Plot', 'AddonManager', 'AddonManagerWidget',
     'AddonManagerIcons', 'AddonManagerLicenses', 'AddonManagerTranslations',
     'SketcherPointInference_tests_run'
 )
